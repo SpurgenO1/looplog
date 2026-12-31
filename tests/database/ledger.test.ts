@@ -77,7 +77,7 @@ describe("corrections", () => {
     "even the table owner cannot change %s",
     async (table) => {
       const owner = await db.connect("DATABASE_OWNER_URL");
-      await owner.query("SELECT set_config('app.company_id', '00000000-0000-0000-0000-000000000001', false)");
+      await owner.query("SELECT set_config('app.company_id', u(1)::text, false), set_config('app.user_id', u(11)::text, false)");
       await owner.query("INSERT INTO audit_event(id,company_id,actor_id,action,entity_type) VALUES (uuidv7(),u(1),u(61),'test','test')");
       if (table === "item_conversion") {
         await owner.query("INSERT INTO item_conversion(id,company_id,source_item_id,received_item_id,received_unit_id,factor,created_by) VALUES (u(400),u(1),u(41),u(41),u(21),2,u(61))");

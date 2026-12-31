@@ -1,5 +1,7 @@
-import type { Prisma } from "@/generated/prisma/client";
 import { database } from "./client";
+import { setWho, type Tx } from "./who";
+
+export type { Tx };
 
 /** Who is asking. Always built from the login session, never from the request. */
 export type Actor = {
@@ -9,18 +11,13 @@ export type Actor = {
   jobWorkerId?: string;
 };
 
-export type Tx = Prisma.TransactionClient;
-
 /**
  * The only way to reach company data. Opens a transaction, tells PostgreSQL who
  * is asking, then runs the work. Row security filters every query inside it.
- * The settings end with the transaction, so they cannot leak to the next request.
  */
 export async function inCompany<T>(actor: Actor, work: (tx: Tx) => Promise<T>): Promise<T> {
   return database().$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT set_config('app.company_id', ${actor.companyId}, true),
-                              set_config('app.user_id', ${actor.userId}, true),
-                              set_config('app.job_worker_id', ${actor.jobWorkerId ?? ""}, true)`;
+    await setWho(tx, { companyId: actor.companyId, userId: actor.userId, jobWorkerId: actor.jobWorkerId });
     return work(tx);
   });
 }

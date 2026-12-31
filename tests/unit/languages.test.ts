@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { chooseLanguage } from "@/i18n/languages";
+import { showTime } from "@/i18n/time";
+import { ACTIONS } from "@/modules/audit";
 import en from "../../messages/en.json";
 import ta from "../../messages/ta.json";
 
@@ -41,5 +43,24 @@ describe("chooseLanguage", () => {
     ["fr", "ta", "ta"],
   ])("saved %s, phone prefers %s: %s", (saved, header, expected) => {
     expect(chooseLanguage(saved, header)).toBe(expected);
+  });
+});
+
+test("times are Indian time, with Tamil words in Tamil", () => {
+  const evening = new Date("2026-12-31T16:22:00Z");
+  expect(showTime("en", evening)).toMatch(/^31 Dec 2026, 9:52.pm$/);
+  expect(showTime("ta", evening)).toBe("31 டிச., 2026, இரவு 9:52");
+});
+
+describe("Tamil text", () => {
+  test("has no English words left in it, apart from names", () => {
+    const names = /LOOPLOG|GSTIN|\{\w+\}/g;
+    const english = [...flatten(ta)].filter(([, text]) => /[A-Za-z]/.test(text.replace(names, "")));
+    expect(english).toEqual([]);
+  });
+
+  test("every kind of activity has a sentence", () => {
+    const written = [...flatten(ta).keys()].filter((key) => key.startsWith("activity.action.")).map((key) => key.replace("activity.action.", ""));
+    expect(written.sort()).toEqual([...ACTIONS].sort());
   });
 });

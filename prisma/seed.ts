@@ -1,9 +1,26 @@
 // Sample data for trying LOOPLOG. Every name, phone and GSTIN here is made up.
 // Runs as the web app's own database role, so it obeys the same rules as the app.
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
+import type { Role } from "../src/generated/prisma/enums";
 import { inCompany, type Tx } from "../src/lib/db";
+import { showPhone } from "../src/lib/phone";
+import { createNewLink } from "../src/modules/auth/invites";
+import { hashPassword, randomPassword } from "../src/modules/auth/password";
+import { DEADLINES_FROM, FIRST_DEADLINES } from "../src/modules/company";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
+
+// These logins have a known password, so they must never reach a real server.
+if (!["127.0.0.1", "localhost"].includes(new URL(process.env.DATABASE_URL ?? "postgresql://none").hostname)) {
+  console.error("Sample data is only for the local database. Nothing was changed.");
+  process.exit(1);
+}
+// The password for the sample logins is made on this computer and stays in .env, which git ignores.
+if (!process.env.SAMPLE_PASSWORD) {
+  process.env.SAMPLE_PASSWORD = randomPassword();
+  appendFileSync(".env", `# Password of the sample logins made by "npm run db:seed".\nSAMPLE_PASSWORD="${process.env.SAMPLE_PASSWORD}"\n`);
+}
+const samplePassword = process.env.SAMPLE_PASSWORD;
 
 /** Fixed ids, so running the seed twice changes nothing. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -58,13 +75,8 @@ async function addCompany(sample: Sample) {
     await tx.jobWorker.createMany({
       data: sample.workers.map((name, i) => ({ id: id(base + 40 + i), companyId, code: `JW${i + 1}`, name })),
     });
-    const effectiveFrom = new Date("2017-07-01");
     await tx.deadlineRule.createMany({
-      data: [
-        { companyId, goodsClass: "INPUT", months: 12, effectiveFrom, createdBy: membershipId },
-        { companyId, goodsClass: "CAPITAL_GOODS", months: 36, effectiveFrom, createdBy: membershipId },
-        { companyId, goodsClass: "EXEMPT_TOOLING", months: null, effectiveFrom, createdBy: membershipId },
-      ],
+      data: FIRST_DEADLINES.map((rule) => ({ ...rule, companyId, effectiveFrom: DEADLINES_FROM, createdBy: membershipId })),
     });
     await tx.auditEvent.create({
       data: { companyId, actorId: membershipId, action: "sample.create", entityType: "company", entityId: companyId },
@@ -73,7 +85,40 @@ async function addCompany(sample: Sample) {
   });
 }
 
+type Login = { company: number; user: number; member: number; role: Role; name: string; phone: string; jobWorker?: number };
+const LOGINS: Login[] = [
+  { company: 1000, user: 1001, member: 1002, role: "OWNER", name: "Sample Owner One", phone: "+910000000001" },
+  { company: 1000, user: 1051, member: 1052, role: "STORE", name: "Sample Store Person", phone: "+910000000011" },
+  { company: 1000, user: 1053, member: 1054, role: "ACCOUNTANT", name: "Sample Accountant", phone: "+910000000012" },
+  { company: 1000, user: 1055, member: 1056, role: "JOB_WORKER", name: "Sample Job Worker", phone: "+910000000013", jobWorker: 1040 },
+  { company: 2000, user: 2001, member: 2002, role: "OWNER", name: "Sample Owner Two", phone: "+910000000002" },
+];
+
+/** Adds the login, or puts it back as it was: a changed password or a removed person is restored. */
+async function restoreLogin(login: Login, passwordHash: string) {
+  const { role, name, phone } = login;
+  const [companyId, userId, memberId] = [id(login.company), id(login.user), id(login.member)];
+  const secret = role === "JOB_WORKER" ? null : passwordHash;
+  const access = { role, jobWorkerId: login.jobWorker ? id(login.jobWorker) : null, disabledAt: null };
+  await inCompany({ companyId, userId }, async (tx) => {
+    await tx.user.upsert({ where: { id: userId }, create: { id: userId, name, phone, passwordHash: secret }, update: { passwordHash: secret } });
+    await tx.membership.upsert({ where: { id: memberId }, create: { id: memberId, companyId, userId, ...access }, update: access });
+  });
+}
+
 for (const sample of SAMPLES) {
   console.log(`${sample.name}: ${(await addCompany(sample)) ? "added" : "already there"}`);
 }
+const passwordHash = await hashPassword(samplePassword);
+for (const login of LOGINS) await restoreLogin(login, passwordHash);
+
+console.log("\nSample logins (this computer only)");
+for (const { role, name, phone } of LOGINS) {
+  console.log(`  ${role.padEnd(11)} ${showPhone(phone)}   ${role === "JOB_WORKER" ? "no password, use the link below" : samplePassword}   ${name}`);
+}
+const owner = { companyId: id(1000), membershipId: id(1002), actor: { companyId: id(1000), userId: id(1001) } };
+const link = await createNewLink(owner, id(1056));
+if (!link.ok) throw new Error(link.error);
+const url = process.env.APP_URL?.replace(/\/+$/, "") ?? "http://localhost:3000";
+console.log(`\nJob worker link. It works once, for 7 days. Run "npm run db:seed" again for a new one.\n  ${url}/invite#${link.code}`);
 process.exit(0);

@@ -3,6 +3,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Development mode prints what is sent to the server, which would include passwords and invite codes.
+  logging: { serverFunctions: false },
   headers: async () => [
     {
       source: "/:path*",

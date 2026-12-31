@@ -12,5 +12,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   // Tests the production build. Run "npm run build" first.
-  webServer: { command: `npx next start -p ${PORT} -H 127.0.0.1`, url: `http://127.0.0.1:${PORT}`, reuseExistingServer: false },
+  // It uses its own database, which is removed at the end.
+  webServer: { command: `node tests/e2e/server.mjs ${PORT}`, url: `http://127.0.0.1:${PORT}/api/health`, reuseExistingServer: false },
+  globalTeardown: "./tests/e2e/teardown.ts",
 });

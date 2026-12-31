@@ -6,11 +6,219 @@
   "language": {
     "label": "Language"
   },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "account": "My account"
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "STORE": "Store staff",
+    "JOB_WORKER": "Job worker",
+    "ACCOUNTANT": "Accountant"
+  },
+  "roleHelp": {
+    "OWNER": "Can do everything, including people and settings",
+    "STORE": "Sends goods out and records what comes back",
+    "JOB_WORKER": "Sees only their own goods. Needs no password",
+    "ACCOUNTANT": "Can read and export, but not change anything"
+  },
+  "login": {
+    "title": "Log in",
+    "phone": "Mobile number",
+    "password": "Password",
+    "submit": "Log in",
+    "jobWorker": "Job workers do not need a password. Open the link sent to you on WhatsApp.",
+    "forgot": "Forgot your password? Ask the owner of your company for a new link.",
+    "newCompany": "Start a new company"
+  },
+  "setup": {
+    "title": "Start a new company",
+    "company": "Your company",
+    "you": "You, the owner",
+    "submit": "Create company",
+    "haveLogin": "I already have a login"
+  },
+  "company": {
+    "title": "Company details",
+    "name": "Company name",
+    "address": "Address",
+    "state": "State",
+    "chooseState": "Choose a state",
+    "gstin": "GSTIN",
+    "gstinHint": "Leave empty if not registered. It is only printed on challans.",
+    "save": "Save"
+  },
+  "person": {
+    "name": "Name",
+    "phone": "Mobile number",
+    "password": "Password",
+    "newPassword": "New password",
+    "currentPassword": "Current password",
+    "passwordHint": "At least 8 characters. Three or four words are easy to remember."
+  },
+  "choose": {
+    "title": "Choose a company"
+  },
   "home": {
-    "title": "Track the goods you send for job work",
-    "wentOut": "What went out",
-    "whoHasIt": "Who has it",
-    "notBack": "What has not come back",
-    "loginSoon": "Login is not ready yet."
+    "hello": "Hello, {name}",
+    "people": "People and phones",
+    "peopleHelp": "Invite people, log out a lost phone, remove access",
+    "company": "Company details",
+    "companyHelp": "Name, address, state and GSTIN",
+    "activity": "Activity log",
+    "activityHelp": "Who did what, and when",
+    "soon": "Challans and stock are not ready yet. They come in the next modules."
+  },
+  "people": {
+    "title": "People and phones",
+    "invite": "Invite a person",
+    "you": "you",
+    "phones": "Signed-in phones",
+    "noPhones": "Not signed in on any phone",
+    "thisPhone": "this phone",
+    "unknownPhone": "Unknown phone",
+    "lastSeen": "Last used {when}",
+    "endPhone": "Log out this phone",
+    "newLink": "New login link",
+    "newLinkJobWorker": "For a new phone. It works once, for 7 days.",
+    "newLinkStaff": "For a forgotten password. It sets a new password and logs out their other phones.",
+    "makeLink": "Make the link",
+    "remove": "Remove access",
+    "removeAsk": "{name} will be logged out now and cannot log in again. Old records stay.",
+    "removeYes": "Yes, remove",
+    "waiting": "Invites not used yet",
+    "expires": "Works until {when}",
+    "expired": "Expired {when}",
+    "cancel": "Cancel invite"
+  },
+  "inviteForm": {
+    "title": "Invite a person",
+    "role": "What will this person do?",
+    "firm": "Job worker firm",
+    "newFirm": "A new firm",
+    "newFirmName": "Name of the new firm",
+    "submit": "Make the invite link"
+  },
+  "inviteReady": {
+    "title": "The link for {name} is ready",
+    "once": "Send it now. For safety, it is shown only this once. It works once, for 7 days.",
+    "whatsapp": "Send by WhatsApp",
+    "copy": "Copy the link",
+    "copied": "Copied",
+    "link": "Invite link",
+    "done": "Back to people",
+    "message": "{company} invites you to LOOPLOG. Open this link and press the button. It works once, for 7 days. Do not forward it."
+  },
+  "invite": {
+    "opening": "Opening your invite…",
+    "title": "{company} invites you",
+    "forName": "Name",
+    "forRole": "Role",
+    "forFirm": "Firm",
+    "forPhone": "Mobile number ending in",
+    "notYou": "Not you? Do not press the button. Tell the company.",
+    "choosePassword": "Choose a password. You will log in with your mobile number and this password.",
+    "currentPassword": "You already have a LOOPLOG login. Enter that password to join this company too.",
+    "press": "Log in on this phone",
+    "problem": "This link does not work",
+    "toLogin": "Go to login"
+  },
+  "account": {
+    "title": "My account",
+    "company": "Company",
+    "role": "Role",
+    "switch": "Switch company",
+    "changePassword": "Change password",
+    "saveNew": "Save new password",
+    "logOut": "Log out",
+    "logOutHint": "To log in again on this phone, you will need a new link from the company."
+  },
+  "activity": {
+    "title": "Activity log",
+    "help": "Nobody can change or delete these entries.",
+    "newer": "Newer",
+    "older": "Older",
+    "empty": "Nothing here.",
+    "nothing": "(empty)",
+    "action": {
+      "company": {
+        "create": "Created the company {name}",
+        "update": "Changed the company details"
+      },
+      "login": {
+        "password": "Logged in: {device}",
+        "invite": "Logged in with an invite: {device}",
+        "end": "Logged out: {device}"
+      },
+      "password": {
+        "change": "Changed the password",
+        "reset": "Password reset from the command line"
+      },
+      "invite": {
+        "create": "Made an invite link for {name} ({role}, {phone})",
+        "cancel": "Cancelled the invite for {name} ({phone})"
+      },
+      "member": {
+        "remove": "Removed access: {name} ({role}, {phone})"
+      },
+      "phone": {
+        "end": "Logged out a phone of {name}: {device}"
+      },
+      "sample": {
+        "create": "Added sample data"
+      }
+    }
+  },
+  "done": {
+    "saved": "Saved.",
+    "passwordChanged": "Password changed. Your other phones are logged out."
+  },
+  "errors": {
+    "nameMissing": "Enter the name.",
+    "phoneWrong": "Enter a 10-digit mobile number.",
+    "phoneTaken": "This mobile number already has a login. Log in first, or use another number.",
+    "passwordShort": "Use at least 8 characters.",
+    "passwordLong": "Use at most 128 characters.",
+    "passwordEasy": "This password is too easy to guess. Try three or four words.",
+    "loginWrong": "The mobile number or password is wrong.",
+    "currentWrong": "The current password is wrong.",
+    "tooManyTries": "Too many wrong tries. Wait 15 minutes, then try again.",
+    "noCompany": "This login has no access to any company now. Ask the owner for an invite.",
+    "companyNameMissing": "Enter the company name.",
+    "addressMissing": "Enter the address.",
+    "stateMissing": "Choose the state.",
+    "gstinWrong": "This GSTIN is not correct. Check each letter and number.",
+    "gstinState": "The first two digits of the GSTIN do not match the state.",
+    "roleMissing": "Choose what this person will do.",
+    "firmMissing": "Choose the firm, or enter the name of a new one.",
+    "alreadyMember": "This person already has access. Use “New login link” under their name.",
+    "notFound": "Not found. It may have been changed already.",
+    "lastOwner": "A company must always have at least one owner. Invite another owner first.",
+    "inviteUnknown": "The link is not complete, or it is wrong. Open it again from the WhatsApp message.",
+    "inviteUsed": "This link was already used. If it was not you, tell the company. Ask them for a new link.",
+    "inviteCancelled": "This link was cancelled. Ask the company for a new one.",
+    "inviteExpired": "This link is more than 7 days old. Ask the company for a new one.",
+    "inviteOtherCompany": "This mobile number is also used in another company, so a link cannot set its password. Ask the owner to use another number.",
+    "tryAgain": "Something changed at the same moment. Try again."
+  },
+  "missing": {
+    "title": "You cannot open this page",
+    "text": "It does not exist, or your role does not allow it.",
+    "home": "Go to home"
+  },
+  "broken": {
+    "title": "Something went wrong",
+    "text": "Check your connection and try again.",
+    "again": "Try again"
+  },
+  "states": {
+    "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand",
+    "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "11": "Sikkim",
+    "12": "Arunachal Pradesh", "13": "Nagaland", "14": "Manipur", "15": "Mizoram", "16": "Tripura", "17": "Meghalaya",
+    "18": "Assam", "19": "West Bengal", "20": "Jharkhand", "21": "Odisha", "22": "Chhattisgarh", "23": "Madhya Pradesh",
+    "24": "Gujarat", "26": "Dadra and Nagar Haveli and Daman and Diu", "27": "Maharashtra", "29": "Karnataka", "30": "Goa",
+    "31": "Lakshadweep", "32": "Kerala", "33": "Tamil Nadu", "34": "Puducherry", "35": "Andaman and Nicobar Islands",
+    "36": "Telangana", "37": "Andhra Pradesh", "38": "Ladakh", "97": "Other territory"
   }
 }

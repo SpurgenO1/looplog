@@ -19,7 +19,21 @@ Open http://localhost:3000. Check the database at http://localhost:3000/api/heal
 
 `db:setup` creates a separate database inside this folder (`.local/pg`, port 55433). It does not touch any other PostgreSQL on the computer. If PostgreSQL is not found, set `PG_BIN` to its `bin` folder.
 
-To try it on a phone on the same Wi-Fi, stop `npm run dev`, run `npm run build` and `npm start`, then open `http://<this computer's IP address>:3000` on the phone. Development mode does not serve other devices.
+To try it on a phone on the same Wi-Fi:
+
+1. In `.env`, add `APP_URL="http://<this computer's IP address>:3000"`, so invite links open on the phone.
+2. Stop `npm run dev`. Run `npm run build`, then `npm start`. Development mode does not serve other devices.
+3. Open that address on the phone.
+
+## After getting a new version
+
+```
+npm install
+npm run db:setup
+npm run db:seed
+```
+
+`db:setup` keeps your data and only adds what is new.
 
 ## Every day
 
@@ -28,6 +42,7 @@ To try it on a phone on the same Wi-Fi, stop `npm run dev`, run `npm run build` 
 | `npm run db:start` | Start the database (needed after a restart) |
 | `npm run dev` | Start the app for development |
 | `npm run db:stop` | Stop the database |
+| `npm run owner:reset -- 9876543210` | Give an owner who forgot the password a temporary one |
 
 ## Checks
 
@@ -36,7 +51,7 @@ To try it on a phone on the same Wi-Fi, stop `npm run dev`, run `npm run build` 
 | `npm run check` | Lint, types, unit tests and database tests |
 | `npm run build` then `npm run test:e2e` | Browser tests, phone and desktop size |
 
-Tests make their own temporary databases. They never touch your data.
+Tests make their own temporary databases. They never touch your data. If the computer goes to sleep during the browser tests, some fail; run them again.
 
 ## Passwords
 
@@ -46,4 +61,14 @@ In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE
 
 ## Sample data
 
-`npm run db:seed` adds two made-up companies whose names start with "SAMPLE". Running it again changes nothing.
+`npm run db:seed` adds two made-up companies whose names start with "SAMPLE", and prints a login for each role. The password is random, made on your computer, and kept in `.env` as `SAMPLE_PASSWORD`.
+
+| Role | Mobile number | Company |
+|---|---|---|
+| Owner | 00000 00001 | SAMPLE Kaveri Fasteners |
+| Store staff | 00000 00011 | SAMPLE Kaveri Fasteners |
+| Accountant | 00000 00012 | SAMPLE Kaveri Fasteners |
+| Job worker | 00000 00013, by the one-time link that `db:seed` prints | SAMPLE Kaveri Fasteners |
+| Owner | 00000 00002 | SAMPLE Vaigai Tools |
+
+Running it again puts these five logins back as they were (password, role, access) and prints a new job worker link. It refuses to run on a database that is not on this computer.

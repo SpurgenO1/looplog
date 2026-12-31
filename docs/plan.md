@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (33 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -52,12 +52,41 @@ A reversal exactly mirrors one earlier row and needs a reason. Then the right fi
 
 The full receipt goes into stock. The extra stays unmatched until a person reviews it: match it to another challan, correct the entry, or keep it with a written explanation (`EXCESS_KEPT`).
 
+### Scrap kept by the job worker (decided, to be built in module 5)
+
+Scrap on a return is either **returned to our store** or **kept by job worker**. One return can have both, as separate lines.
+
+Kept scrap:
+- counts as scrap in the balance rule, so it is not pending or short;
+- is never added to our store. The movement goes from the job worker's goods to the same job worker's scrap;
+- stores quantity, unit, and an optional agreed value or note;
+- has its own section in the accountant report, with "Confirm GST treatment with your accountant".
+
+Each job worker has a usual choice. Staff can change it on each return.
+
+Required test: send 100 kg; receive 96 kg good, 1 kg scrap returned, 3 kg scrap kept. Pending is 0 kg, and our scrap stock rises by 1 kg only.
+
 ### Job worker confirmation
 
 - A one-time invite is sent by click-to-send WhatsApp and signs in one phone. No password and no SMS.
 - The QR code only finds the challan. The database refuses a confirmation without a signed-in person.
 - Backup: staff upload a photo of the signed challan. It is stored and shown as "recorded by staff".
 - A different quantity marks the challan as disputed. Both numbers stay and the sent quantity does not change. A person closes the dispute with a note; any stock correction is a separate movement.
+
+### Login, invites and the activity log (module 1)
+
+| Rule | How it is kept |
+|---|---|
+| An invite works once | One UPDATE that succeeds for one person only; the database also refuses a second use |
+| An invite lasts 7 days | Counted by the database's own clock, with a CHECK |
+| The code in a link stays secret | Only its SHA-256 fingerprint is stored. In the link it sits after "#", which browsers never send to a server, so it is not in server logs or WhatsApp previews |
+| Passwords | Only a salted scrypt hash is stored; the database refuses anything else |
+| Wrong tries | 5 per phone number and 30 per network address in 15 minutes, counted before the password is checked |
+| A phone opens only companies it was given | One `session_access` row per phone and company. Logging out a phone or removing a person deletes the rows |
+| One company cannot use an invite to reach another | One phone number is one person everywhere. A link can set a password only if the person belongs to no other company; an account that has a password must prove it |
+| Always one owner | Database trigger, also when two owners remove each other at the same moment |
+| Role and company on every request | `requireMember` in every page, `memberAction` around every action. A test fails if one is missing. A wrong role gets "not found" |
+| The activity log cannot be changed | No permission for the app, a trigger for everyone. The person and the time are checked by the database |
 
 ## 2. Permissions
 
@@ -82,7 +111,7 @@ The full receipt goes into stock. The extra stays unmatched until a person revie
 | # | Screen | Path | Who |
 |---|---|---|---|
 | 1 | Login, language switch | `/login` | All |
-| 2 | Accept invite (press a button; opening the link does nothing) | `/invite/[token]` | Invited person |
+| 2 | Accept invite (press a button; opening the link does nothing) | `/invite#code` | Invited person |
 | 3 | Create company | `/setup` | New owner |
 | 4 | Choose company (only if in several) | `/choose-company` | All |
 | 5 | Dashboard: pending by job worker, age, overdue | `/` | Owner, store, accountant |
@@ -98,10 +127,11 @@ The full receipt goes into stock. The extra stays unmatched until a person revie
 | 15 | Matching: suggestions, reasons, approve or change | `/matching/[jobWorkerId]` | Owner, store |
 | 16 | Alerts, with WhatsApp button | `/alerts` | Owner, store, accountant |
 | 17 | Items, units, processes, standard conversions | `/masters/items` | Owner, store |
-| 18 | Job workers; send invite by WhatsApp; sign out a lost phone | `/masters/job-workers` | Owner, store |
+| 18 | Job workers | `/masters/job-workers` | Owner, store |
 | 19 | Excel import: upload, preview errors, confirm | `/import` | Owner, store |
 | 20 | Accountant report and Excel export | `/reports` | Owner, store, accountant |
-| 21 | Settings: company, people, deadline rules, matching method, research export | `/settings/*` | Owner |
+| 21 | Settings: company, people (invites, lost phones, removal), deadline rules, matching method, research export | `/settings/*` | Owner |
+| 23 | My account: change password, log out | `/account` | All |
 | 22 | Activity log | `/settings/activity` | Owner |
 
 Layout is designed for a 360 px phone first: large buttons, number keypad for quantities, bottom navigation.
@@ -171,8 +201,9 @@ interface Matcher {
 | Topic | Default |
 |---|---|
 | Login | Staff: phone number + password. Job workers: one-time invite, no password. No SMS. A forgotten owner password is reset by a command-line script |
-| Login length | A phone stays signed in for one year, renewed on use. Staff can sign out a lost phone |
-| Invite length | 3 days, one use. A new phone needs a new invite |
+| Login length | A phone stays signed in for one year, renewed when something is saved. The owner can log out a lost phone |
+| Invite length | 7 days, one use. A new phone needs a new link from the owner |
+| New companies | `/setup` is open only when `ALLOW_NEW_COMPANIES` is "true". Turn it on in production only while adding a company |
 | Challan number | Given on issue, e.g. `JW/26-27/0001`, restarts each April, at most 16 characters |
 | Extra challan fields | GSTIN, HSN, taxable value, and three marked copies, as Rule 55 lists them. Printed only, no filing |
 | Deadline clock | Starts on the challan date. If goods went straight from a supplier, it starts when the job worker received them |
@@ -214,9 +245,10 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | Missing challan number | Module 6 | Module 7 | Module 7 |
 | Two users saving at once | - | Module 7 | - |
 | One company opening another's data | - | Every module | Module 1 onward |
-
 | 100 kg rod, 480 pieces and 4 kg scrap | Module 6 | Module 0 | Module 7 |
-| Confirmation, dispute, one-time invite | - | Module 0 | Module 4 |
+| Scrap kept by the job worker | Module 6 | Module 5 | Module 7 |
+| Confirmation, dispute | - | Module 0 | Module 4 |
+| Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
 
 Also: random sequences of dispatches, returns, matches and corrections must always keep the balance rule.
 
@@ -231,9 +263,14 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 
 ## 10. Known traps
 
+- Prisma's PostgreSQL adapter ignores the time zone the database sends. The connection must use UTC, or dates set by the database are 5½ hours wrong. `src/lib/db/client.ts` sets this and a test checks it.
+- Development mode of Next.js prints everything sent to the server. `next.config.ts` turns that off, because it would print passwords and invite codes.
+- A phone number is not checked by SMS. Anyone who may open `/setup` can register any number, so an existing password is always asked before an account joins another company.
+- The limit per network address relies on the proxy in front of the app to report the address. In production, use a proxy that sets `X-Forwarded-For`, and HTTPS.
+
 - Prisma 7.10.1 `migrate diff` prints nothing and reports success if the config has no database URL. Always check that its output is not empty.
 - Row security also applies to the table owner. A later migration that changes existing rows must lift `FORCE ROW LEVEL SECURITY` for that step and put it back, or it silently finds no rows.
 - WhatsApp opens links to build a preview. An invite must be used only when a person presses the button, never when the page is opened.
-- An invite link can be forwarded. Whoever presses the button first is signed in, so the page shows the job worker's name and staff see which phone was signed in.
+- An invite link can be forwarded. Whoever presses the button first is signed in, so the page shows the job worker's name and the owner sees which phone was signed in and can log it out.
 - Tamil text is drafted by Claude and needs checking by a fluent Tamil speaker who knows shop-floor words.
 - PostgreSQL 18 is installed on this computer but is not on the PATH. Docker is installed, but its engine did not respond.

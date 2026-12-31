@@ -18,6 +18,7 @@ beforeAll(async () => {
     await lib.inCompany(actor, async (tx) => {
       await tx.company.create({ data: { id: actor.companyId, name: `Company ${actor.companyId.slice(-1)}`, address: "x" } });
       await tx.user.create({ data: { id: actor.userId, phone: actor.userId.slice(-3), name: "Owner" } });
+      await tx.membership.create({ data: { companyId: actor.companyId, userId: actor.userId, role: "OWNER" } });
       await tx.unit.create({ data: { id: id(Number(actor.companyId.slice(-1)) + 20), companyId: actor.companyId, code: "PCS", name: "Pieces" } });
     });
   }

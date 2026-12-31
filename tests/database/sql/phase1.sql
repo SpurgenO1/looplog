@@ -170,11 +170,11 @@ SELECT must('new: a person closes the dispute with a note; both numbers stay', (
 
 -- ===== One-time invite, people =====
 
-INSERT INTO invite(id,company_id,token_hash,phone,role,job_worker_id,expires_at,created_by) VALUES (u(801),u(1),'h1','913','JOB_WORKER',u(51),now()+interval '1 day',u(61)),(u(802),u(1),'h2','913','JOB_WORKER',u(51),now()-interval '1 day',u(61));
+INSERT INTO invite(id,company_id,token_hash,phone,role,job_worker_id,expires_at,created_by) VALUES (u(801),u(1),repeat('1',64),'913','JOB_WORKER',u(51),now()+interval '1 day',u(61)),(u(802),u(1),repeat('2',64),'913','JOB_WORKER',u(51),now()-interval '1 day',u(61));
 UPDATE invite SET used_at=now() WHERE id=u(801);
 SELECT must_fail('new: an invite works only once', 'used, cancelled or expired', 'UPDATE invite SET used_at=now() WHERE id=u(801)');
 SELECT must_fail('new: an expired invite does not work', 'used, cancelled or expired', 'UPDATE invite SET used_at=now() WHERE id=u(802)');
-SELECT sign_in(0, 0), set_config('app.invite_token_hash', 'h1', false);
+SELECT sign_in(0, 0), set_config('app.invite_token_hash', repeat('1',64), false);
 SELECT must('new: the secret link finds exactly one invite', (SELECT count(*) FROM invite)=1);
 SELECT set_config('app.invite_token_hash', '', false);
 SELECT sign_in(2, 12);

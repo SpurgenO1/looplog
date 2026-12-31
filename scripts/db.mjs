@@ -3,7 +3,7 @@
 //   node scripts/db.mjs setup | start | stop
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
@@ -85,6 +85,12 @@ function create() {
     `DATABASE_ADMIN_URL="${url("looplog_admin", secrets.admin, "postgres")}"`, ""].join("\n"), { mode: 0o600 });
 }
 
+/** Adds local settings that newer modules need to an older .env. Existing lines stay as they are. */
+function addNewSettings() {
+  if (/^ALLOW_NEW_COMPANIES=/m.test(readFileSync(ENV, "utf8"))) return;
+  appendFileSync(ENV, '# Lets anyone who can open this app start a new company at /setup. Keep it off on a public server.\nALLOW_NEW_COMPANIES="true"\n');
+}
+
 /** Creates the two roles and the database if they are missing. */
 async function createRoles() {
   process.loadEnvFile(ENV);
@@ -116,6 +122,7 @@ function migrate() {
 const command = process.argv[2];
 if (command === "setup") {
   if (!existsSync(DATA)) create();
+  addNewSettings();
   start();
   await createRoles();
   migrate();

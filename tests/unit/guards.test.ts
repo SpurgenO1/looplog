@@ -1,0 +1,34 @@
+// Fails when someone adds a page or an action without the server-side check.
+import { globSync, readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+
+const files = (pattern: string) => globSync(pattern, { cwd: "src/app" }).map((file) => file.replaceAll("\\", "/")).sort();
+const read = (file: string) => readFileSync(`src/app/${file}`, "utf8");
+
+test.each(files("(app)/**/page.tsx"))("%s checks login, company and role first", (file) => {
+  const body = read(file).split("export default async function")[1] ?? "";
+  expect(body.split("\n")[1]).toMatch(/^ {2}const me = await requireMember\((EVERYONE|OWNER_ONLY)\);$/);
+});
+
+test.each(files("(app)/settings/**/page.tsx"))("%s is for owners only", (file) => {
+  expect(read(file)).toContain("await requireMember(OWNER_ONLY)");
+});
+
+test.each(files("(app)/**/actions.ts"))("every action in %s is wrapped in memberAction", (file) => {
+  const exported = read(file).match(/^export (?!type ).*$/gm) ?? [];
+  expect(exported.length).toBeGreaterThan(0);
+  for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|OWNER_ONLY), async /);
+  if (file.includes("/settings/")) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
+});
+
+test("only these pages, actions and addresses work without being signed in", () => {
+  expect(files("**/page.tsx").filter((file) => !file.startsWith("(app)/"))).toEqual([
+    "(auth)/choose-company/page.tsx", "(auth)/invite/page.tsx", "(auth)/login/page.tsx", "(auth)/setup/page.tsx",
+  ]);
+  expect(files("**/route.ts")).toEqual(["api/health/route.ts"]);
+  const open = files("**/*.{ts,tsx}").filter((file) => /^\s*["']use server["']/m.test(read(file)) && !file.startsWith("(app)/"));
+  expect(open).toEqual(["(auth)/actions.ts", "actions/language.ts"]);
+  expect(read("(auth)/actions.ts").match(/^export async function \w+/gm)?.map((line) => line.split(" ").at(-1))).toEqual([
+    "logIn", "logOut", "pickCompany", "startCompany", "readInvite", "pressInvite",
+  ]);
+});
