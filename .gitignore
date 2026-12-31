@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.local/
+# Secrets: every .env file stays out of git. Only the example, with no real values, goes in.
+.env*
+!.env.example
+storage/
+src/generated/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/

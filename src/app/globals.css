@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Colours follow the paper challan book: white, yellow and pink copies. */
+@theme {
+  --color-paper: #ffffff;
+  --color-ink: #1d2b3a;
+  --color-ink-soft: #4a5a6a;
+  --color-copy-yellow: #ffe48a;
+  --color-copy-pink: #ffc9d0;
+  --color-rule: #d5dbe1;
+  /* System fonts only: nothing to download, and phones already have Tamil. */
+  --font-sans: "Noto Sans", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}

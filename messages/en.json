@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "LOOPLOG",
+    "tagline": "What went out, who has it, and what has not come back."
+  },
+  "language": {
+    "label": "Language"
+  },
+  "home": {
+    "title": "Track the goods you send for job work",
+    "wentOut": "What went out",
+    "whoHasIt": "Who has it",
+    "notBack": "What has not come back",
+    "loginSoon": "Login is not ready yet."
+  }
+}

@@ -1,0 +1,848 @@
+// LOOPLOG Phase 1 schema (Prisma 7.10.1, PostgreSQL 18)
+// Read together with migrations/*_phase1_guards, which holds the rules Prisma
+// cannot express (checks, triggers, row security).
+//
+// Conventions
+// - Every company-owned table has companyId, and links are (companyId, id) pairs,
+//   so a row can never point at another company's row.
+// - Quantities are Decimal(18,3). They travel as text in JSON, never as JS numbers.
+// - @default(dbgenerated()) with no value means "a database trigger fills this in".
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  STORE
+  JOB_WORKER
+  ACCOUNTANT
+}
+
+enum Language {
+  en
+  ta
+}
+
+enum GoodsClass {
+  INPUT
+  CAPITAL_GOODS
+  EXEMPT_TOOLING // moulds, dies, jigs, fixtures, tools
+}
+
+enum ChallanStatus {
+  DRAFT
+  ISSUED
+  CANCELLED
+}
+
+enum Outcome {
+  GOOD
+  SCRAP
+  REJECTED
+  PROCESS_LOSS // used up by the process: burnt, cut or dissolved away
+  SHORT // missing without explanation
+}
+
+/// Who or where has the goods.
+enum HolderType {
+  STORE
+  JOB_WORKER
+  SUPPLIER // goods sent straight from a supplier to a job worker
+  OPENING // goods already out when the firm started using LOOPLOG
+  LOST // short quantities; never our store
+  PROCESS_LOSS
+}
+
+enum StockCondition {
+  GOOD
+  SCRAP
+  REJECTED
+}
+
+enum MovementKind {
+  DISPATCH // goods sent to a job worker
+  RECEIPT // goods that really arrived in our store
+  LOSS // declared short or process loss; nothing arrived
+}
+
+/// Where the goods on a challan came from.
+enum DispatchSource {
+  STORE
+  SUPPLIER
+  OPENING
+}
+
+enum ConversionMethod {
+  SAME_UNIT // no conversion needed
+  STANDARD // the saved standard for this item pair
+  WEIGHED // actually weighed or measured this time
+}
+
+enum ConfirmationSource {
+  JOB_WORKER // shown as "confirmed by job worker"
+  STAFF // shown as "recorded by staff"
+}
+
+enum DisputeStatus {
+  NONE
+  DISPUTED
+  RESOLVED
+}
+
+enum AttachmentKind {
+  PHOTO
+  SIGNED_CHALLAN
+}
+
+enum MatchMethod {
+  FIFO
+  RULE_SCORE
+  MIN_COST_FLOW
+}
+
+enum DecisionType {
+  ACCEPTED
+  CHANGED
+  MANUAL
+  LEFT_UNMATCHED
+  EXCESS_KEPT // a person reviewed the extra quantity and explained it
+}
+
+// ---------- People and access ----------
+
+model Company {
+  id                String      @id @default(uuid(7)) @db.Uuid
+  name              String
+  address           String
+  stateCode         String?     @map("state_code") @db.VarChar(2)
+  gstin             String?     @db.VarChar(15)
+  suggestionMethod  MatchMethod @default(FIFO) @map("suggestion_method")
+  // Research export stays off until the owner turns it on.
+  researchConsentAt DateTime?   @map("research_consent_at") @db.Timestamptz(3)
+  researchConsentBy String?     @map("research_consent_by") @db.Uuid
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  memberships   Membership[]
+  invites       Invite[]
+  units         Unit[]
+  processes     Process[]
+  items         Item[]
+  jobWorkers    JobWorker[]
+  deadlineRules DeadlineRule[]
+  challanSeries ChallanSeries[]
+  challans      Challan[]
+  receipts      Receipt[]
+  holders       Holder[]
+  conversions   ItemConversion[]
+  movements     StockMovement[]
+  matchRuns     MatchRun[]
+  importBatches ImportBatch[]
+  auditEvents   AuditEvent[]
+
+  @@map("company")
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  phone        String   @unique @db.VarChar(16)
+  name         String
+  passwordHash String?  @map("password_hash") // job workers sign in by one-time invite, no password
+  language     Language @default(en)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+  sessions    Session[]
+
+  @@map("app_user")
+}
+
+/// One person can belong to several companies (a plater may serve many firms).
+model Membership {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  role        Role
+  jobWorkerId String?   @map("job_worker_id") @db.Uuid // required when role = JOB_WORKER
+  disabledAt  DateTime? @map("disabled_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  jobWorker JobWorker? @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+  sessions  Session[]
+
+  confirmations ChallanConfirmation[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, userId])
+  @@map("membership")
+}
+
+model Session {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  tokenHash          String   @unique @map("token_hash")
+  userId             String   @map("user_id") @db.Uuid
+  activeMembershipId String?  @map("active_membership_id") @db.Uuid
+  deviceLabel        String?  @map("device_label") // "Chrome on Android", so a lost phone can be signed out
+  lastSeenAt         DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt          DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeMembership Membership? @relation(fields: [activeMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model LoginThrottle {
+  key         String   @id // hash of phone or IP address
+  failures    Int      @default(0)
+  windowStart DateTime @default(now()) @map("window_start") @db.Timestamptz(3)
+
+  @@map("login_throttle")
+}
+
+/// One-time link shared by click-to-send WhatsApp. One invite signs in one phone.
+/// Opening the link does nothing by itself (WhatsApp previews links); the person
+/// must press a button. Also used to reset a staff password.
+model Invite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash")
+  phone       String    @db.VarChar(16)
+  role        Role
+  jobWorkerId String?   @map("job_worker_id") @db.Uuid
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt      DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobWorker JobWorker? @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+
+  @@map("invite")
+}
+
+// ---------- Masters ----------
+
+model Unit {
+  id        String @id @default(uuid(7)) @db.Uuid
+  companyId String @map("company_id") @db.Uuid
+  code      String @db.VarChar(10) // PCS, KG, MTR
+  name      String
+  decimals  Int    @default(0) @db.SmallInt // 0 for pieces, up to 3 for kg
+
+  company      Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  items        Item[]
+  challanLines ChallanLine[]
+  receiptLines ReceiptLine[]
+  conversions  ItemConversion[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, code])
+  @@map("unit")
+}
+
+model Process {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  companyId String  @map("company_id") @db.Uuid
+  name      String
+  nameTa    String? @map("name_ta")
+  isActive  Boolean @default(true) @map("is_active")
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  challanLines ChallanLine[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, name])
+  @@map("process")
+}
+
+model Item {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  companyId  String     @map("company_id") @db.Uuid
+  code       String     @db.VarChar(40)
+  name       String
+  nameTa     String?    @map("name_ta")
+  unitId     String     @map("unit_id") @db.Uuid
+  goodsClass GoodsClass @default(INPUT) @map("goods_class")
+  hsn        String?    @db.VarChar(8)
+  isActive   Boolean    @default(true) @map("is_active")
+
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  unit            Unit             @relation(fields: [companyId, unitId], references: [companyId, id], onDelete: Restrict)
+  challanLines    ChallanLine[]
+  receivedLines   ReceiptLine[]    @relation("ReceivedItem")
+  sourceLines     ReceiptLine[]    @relation("SourceItem")
+  conversionsFrom ItemConversion[] @relation("ConversionSource")
+  conversionsTo   ItemConversion[] @relation("ConversionReceived")
+  movementsFrom   StockMovement[]  @relation("FromItem")
+  movementsTo     StockMovement[]  @relation("ToItem")
+  balances        HolderBalance[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, code])
+  @@map("item")
+}
+
+/// Standard conversion, e.g. 1 piece of BOLT uses up 0.2 kg of ROD.
+/// Append-only: a change adds a new version and needs a reason. Return lines
+/// copy the factor, so old records never change.
+model ItemConversion {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  sourceItemId   String   @map("source_item_id") @db.Uuid // what was sent
+  receivedItemId String   @map("received_item_id") @db.Uuid // what comes back
+  receivedUnitId String   @map("received_unit_id") @db.Uuid
+  version        Int      @default(dbgenerated())
+  factor         Decimal  @db.Decimal(18, 9) // sent units used up by 1 received unit
+  reason         String? // required from version 2
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  sourceItem   Item          @relation("ConversionSource", fields: [companyId, sourceItemId], references: [companyId, id], onDelete: Restrict)
+  receivedItem Item          @relation("ConversionReceived", fields: [companyId, receivedItemId], references: [companyId, id], onDelete: Restrict)
+  receivedUnit Unit          @relation(fields: [companyId, receivedUnitId], references: [companyId, id], onDelete: Restrict)
+  receiptLines ReceiptLine[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, sourceItemId, receivedItemId, receivedUnitId, version])
+  @@map("item_conversion")
+}
+
+model JobWorker {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  code      String   @db.VarChar(40)
+  name      String
+  phone     String?  @db.VarChar(16) // used for the WhatsApp link
+  address   String?
+  stateCode String?  @map("state_code") @db.VarChar(2)
+  gstin     String?  @db.VarChar(15)
+  language  Language @default(ta)
+  isActive  Boolean  @default(true) @map("is_active")
+
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  holder      Holder?
+  memberships Membership[]
+  invites     Invite[]
+  challans    Challan[]
+  receipts    Receipt[]
+  matchRuns   MatchRun[]
+  reminders   ReminderLog[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, code])
+  @@map("job_worker")
+}
+
+/// Editing a rule adds a row. A challan uses the newest rule whose
+/// effectiveFrom is on or before its clock start. Deadlines are calculated,
+/// not stored, so they cannot go stale.
+model DeadlineRule {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  companyId       String     @map("company_id") @db.Uuid
+  goodsClass      GoodsClass @map("goods_class")
+  months          Int?       @db.SmallInt // null = no deadline
+  alertDaysBefore Int[]      @default([60, 30, 7]) @map("alert_days_before")
+  effectiveFrom   DateTime   @map("effective_from") @db.Date
+  createdBy       String     @map("created_by") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, goodsClass, effectiveFrom])
+  @@map("deadline_rule")
+}
+
+// ---------- Outward ----------
+
+/// The row is locked while a number is taken, so numbers have no gaps or repeats.
+model ChallanSeries {
+  companyId     String @map("company_id") @db.Uuid
+  financialYear String @map("financial_year") @db.VarChar(5) // "26-27"
+  prefix        String @db.VarChar(4)
+  nextNumber    Int    @default(1) @map("next_number")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@id([companyId, financialYear, prefix])
+  @@map("challan_series")
+}
+
+model Challan {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  companyId          String         @map("company_id") @db.Uuid
+  jobWorkerId        String         @map("job_worker_id") @db.Uuid
+  status             ChallanStatus  @default(DRAFT)
+  number             String?        @db.VarChar(16) // given on issue; 16 is the Rule 55 limit
+  challanDate        DateTime       @map("challan_date") @db.Date
+  expectedReturnDate DateTime?      @map("expected_return_date") @db.Date
+  // SUPPLIER: goods went straight to the job worker, so the legal clock starts
+  // when the job worker receives them, not on the challan date.
+  source             DispatchSource @default(STORE)
+  // Set only by the database: a confirmation that differs, or a resolution.
+  disputeStatus      DisputeStatus  @default(NONE) @map("dispute_status")
+  qrToken            String         @unique @map("qr_token") // finds the challan; login still required
+  vehicleNumber      String?        @map("vehicle_number") @db.VarChar(20)
+  notes              String?
+  clientRequestId    String         @map("client_request_id") @db.Uuid // stops double-tap duplicates
+  createdBy          String         @map("created_by") @db.Uuid
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  issuedAt           DateTime?      @map("issued_at") @db.Timestamptz(3)
+
+  company       Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobWorker     JobWorker             @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+  lines         ChallanLine[]
+  confirmations ChallanConfirmation[]
+  resolutions   DisputeResolution[]
+  attachments   Attachment[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, number])
+  @@unique([companyId, clientRequestId])
+  @@index([companyId, jobWorkerId, challanDate])
+  @@map("challan")
+}
+
+model ChallanLine {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  companyId    String     @map("company_id") @db.Uuid
+  challanId    String     @map("challan_id") @db.Uuid
+  lineNo       Int        @map("line_no") @db.SmallInt
+  itemId       String     @map("item_id") @db.Uuid
+  unitId       String     @default(dbgenerated()) @map("unit_id") @db.Uuid // the item's unit; fixed once used
+  processId    String     @map("process_id") @db.Uuid
+  quantity     Decimal    @db.Decimal(18, 3)
+  goodsClass   GoodsClass @map("goods_class") // copied from the item on issue
+  hsn          String?    @db.VarChar(8)
+  taxableValue Decimal?   @map("taxable_value") @db.Decimal(18, 2) // printed only
+
+  challan       Challan                   @relation(fields: [companyId, challanId], references: [companyId, id], onDelete: Restrict)
+  item          Item                      @relation(fields: [companyId, itemId], references: [companyId, id], onDelete: Restrict)
+  unit          Unit                      @relation(fields: [companyId, unitId], references: [companyId, id], onDelete: Restrict)
+  process       Process                   @relation(fields: [companyId, processId], references: [companyId, id], onDelete: Restrict)
+  balance       ChallanLineBalance?
+  movements     StockMovement[]
+  allocations   MatchAllocation[]
+  suggestions   MatchSuggestion[]
+  confirmations ChallanConfirmationLine[]
+
+  @@unique([companyId, id])
+  @@unique([challanId, lineNo])
+  @@index([companyId, itemId])
+  @@map("challan_line")
+}
+
+/// Running totals in the challan's unit, written only by the ledger trigger.
+/// CHECK: sent = good + scrap + rejected + process loss + short + pending, and pending >= 0.
+model ChallanLineBalance {
+  challanLineId String  @id @map("challan_line_id") @db.Uuid
+  companyId     String  @map("company_id") @db.Uuid
+  sent          Decimal @db.Decimal(18, 3)
+  good          Decimal @default(0) @db.Decimal(18, 3)
+  scrap         Decimal @default(0) @db.Decimal(18, 3)
+  rejected      Decimal @default(0) @db.Decimal(18, 3)
+  processLoss   Decimal @default(0) @map("process_loss") @db.Decimal(18, 3)
+  short         Decimal @default(0) @db.Decimal(18, 3)
+  pending       Decimal @db.Decimal(18, 3)
+
+  challanLine ChallanLine @relation(fields: [companyId, challanLineId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([companyId, challanLineId])
+  @@index([companyId, pending])
+  @@map("challan_line_balance")
+}
+
+/// What arrived at the job worker. Never changes the sent quantity: a different
+/// number marks the challan as disputed and both numbers stay.
+model ChallanConfirmation {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  companyId          String             @map("company_id") @db.Uuid
+  challanId          String             @map("challan_id") @db.Uuid
+  source             ConfirmationSource
+  signedAttachmentId String?            @map("signed_attachment_id") @db.Uuid // required when source = STAFF
+  receivedDate       DateTime           @map("received_date") @db.Date
+  note               String?
+  recordedBy         String             @map("recorded_by") @db.Uuid // must be the signed-in person
+  recordedAt         DateTime           @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  challan          Challan                   @relation(fields: [companyId, challanId], references: [companyId, id], onDelete: Restrict)
+  signedAttachment Attachment?               @relation(fields: [companyId, signedAttachmentId], references: [companyId, id], onDelete: Restrict)
+  recorder         Membership                @relation(fields: [companyId, recordedBy], references: [companyId, id], onDelete: Restrict)
+  lines            ChallanConfirmationLine[]
+
+  @@unique([companyId, id])
+  @@index([companyId, challanId])
+  @@map("challan_confirmation")
+}
+
+model ChallanConfirmationLine {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  companyId        String  @map("company_id") @db.Uuid
+  confirmationId   String  @map("confirmation_id") @db.Uuid
+  challanLineId    String  @map("challan_line_id") @db.Uuid
+  sentQuantity     Decimal @default(dbgenerated()) @map("sent_quantity") @db.Decimal(18, 3) // copied by the database
+  receivedQuantity Decimal @map("received_quantity") @db.Decimal(18, 3)
+
+  confirmation ChallanConfirmation @relation(fields: [companyId, confirmationId], references: [companyId, id], onDelete: Restrict)
+  challanLine  ChallanLine         @relation(fields: [companyId, challanLineId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([confirmationId, challanLineId])
+  @@map("challan_confirmation_line")
+}
+
+/// A person closes a dispute with a note. Any stock correction is a separate movement.
+model DisputeResolution {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  challanId  String   @map("challan_id") @db.Uuid
+  note       String
+  resolvedBy String   @map("resolved_by") @db.Uuid
+  resolvedAt DateTime @default(now()) @map("resolved_at") @db.Timestamptz(3)
+
+  challan Challan @relation(fields: [companyId, challanId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([companyId, challanId])
+  @@map("dispute_resolution")
+}
+
+// ---------- Inward ----------
+
+model Receipt {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  jobWorkerId     String   @map("job_worker_id") @db.Uuid
+  receivedDate    DateTime @map("received_date") @db.Date
+  workerDocNumber String?  @map("worker_doc_number") // job worker's own challan number
+  notes           String?
+  clientRequestId String   @map("client_request_id") @db.Uuid
+  createdBy       String   @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobWorker   JobWorker     @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+  lines       ReceiptLine[]
+  attachments Attachment[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, clientRequestId])
+  @@index([companyId, jobWorkerId, receivedDate])
+  @@map("receipt")
+}
+
+/// One line = one item, one outcome, one unit. 480 pieces good and 4 kg scrap
+/// are two lines. Lines are never edited; a mistake is reversed and replaced.
+model ReceiptLine {
+  id                  String  @id @default(uuid(7)) @db.Uuid
+  companyId           String  @map("company_id") @db.Uuid
+  receiptId           String  @map("receipt_id") @db.Uuid
+  lineNo              Int     @map("line_no") @db.SmallInt
+  outcome             Outcome
+  statedChallanNumber String? @map("stated_challan_number") // exactly as written; null when missing
+
+  // What was actually received
+  receivedItemId String  @map("received_item_id") @db.Uuid
+  quantity       Decimal @db.Decimal(18, 3)
+  receivedUnitId String  @map("received_unit_id") @db.Uuid
+
+  // What it used up of the goods we sent, in the challan's unit
+  sourceItemId       String           @map("source_item_id") @db.Uuid
+  equivalentQuantity Decimal          @default(dbgenerated()) @map("equivalent_quantity") @db.Decimal(18, 3) // typed in only when WEIGHED
+  conversionMethod   ConversionMethod @map("conversion_method")
+  conversionId       String?          @map("conversion_id") @db.Uuid // the standard used
+  conversionFactor   Decimal          @default(dbgenerated()) @map("conversion_factor") @db.Decimal(18, 9) // copy, never changes
+
+  stockQuantity  Decimal @default(dbgenerated()) @map("stock_quantity") @db.Decimal(18, 3) // in the received item's own unit
+  replacesLineId String? @unique @map("replaces_line_id") @db.Uuid
+
+  receipt      Receipt             @relation(fields: [companyId, receiptId], references: [companyId, id], onDelete: Restrict)
+  receivedItem Item                @relation("ReceivedItem", fields: [companyId, receivedItemId], references: [companyId, id], onDelete: Restrict)
+  receivedUnit Unit                @relation(fields: [companyId, receivedUnitId], references: [companyId, id], onDelete: Restrict)
+  sourceItem   Item                @relation("SourceItem", fields: [companyId, sourceItemId], references: [companyId, id], onDelete: Restrict)
+  conversion   ItemConversion?     @relation(fields: [companyId, conversionId], references: [companyId, id], onDelete: Restrict)
+  replacesLine ReceiptLine?        @relation("LineReplacement", fields: [companyId, replacesLineId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  replacedBy   ReceiptLine?        @relation("LineReplacement")
+  balance      ReceiptLineBalance?
+  movements    StockMovement[]
+  allocations  MatchAllocation[]
+  suggestions  MatchSuggestion[]
+  decisions    MatchDecision[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, replacesLineId])
+  @@unique([receiptId, lineNo])
+  @@index([companyId, sourceItemId])
+  @@map("receipt_line")
+}
+
+/// Running totals in the challan's unit, written only by the ledger trigger.
+/// CHECK: 0 <= matched <= equivalent. The difference still needs a challan, or is
+/// an excess return waiting for a person.
+model ReceiptLineBalance {
+  receiptLineId String  @id @map("receipt_line_id") @db.Uuid
+  companyId     String  @map("company_id") @db.Uuid
+  equivalent    Decimal @db.Decimal(18, 3)
+  matched       Decimal @default(0) @db.Decimal(18, 3)
+
+  receiptLine ReceiptLine @relation(fields: [companyId, receiptLineId], references: [companyId, id], onDelete: Restrict)
+
+  @@unique([companyId, receiptLineId])
+  @@map("receipt_line_balance")
+}
+
+// ---------- Ledger ----------
+
+/// A place or party that can have goods. Created by the database: MAIN, SUPPLIER,
+/// OPENING, LOST and PROCESS_LOSS for each company, and one for each job worker.
+model Holder {
+  id            String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  companyId     String     @map("company_id") @db.Uuid
+  type          HolderType
+  code          String     @db.VarChar(40)
+  jobWorkerId   String?    @map("job_worker_id") @db.Uuid
+  allowNegative Boolean    @default(true) @map("allow_negative")
+
+  company       Company         @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobWorker     JobWorker?      @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+  balances      HolderBalance[]
+  movementsFrom StockMovement[] @relation("FromHolder")
+  movementsTo   StockMovement[] @relation("ToHolder")
+
+  @@unique([companyId, id])
+  @@unique([companyId, code])
+  @@unique([companyId, jobWorkerId])
+  @@map("holder")
+}
+
+/// Who has how much of what, in the item's own unit. Written only by the ledger trigger.
+model HolderBalance {
+  companyId String         @map("company_id") @db.Uuid
+  holderId  String         @map("holder_id") @db.Uuid
+  itemId    String         @map("item_id") @db.Uuid
+  condition StockCondition
+  quantity  Decimal        @db.Decimal(18, 3)
+
+  holder Holder @relation(fields: [companyId, holderId], references: [companyId, id], onDelete: Restrict)
+  item   Item   @relation(fields: [companyId, itemId], references: [companyId, id], onDelete: Restrict)
+
+  @@id([holderId, itemId, condition])
+  @@map("holder_balance")
+}
+
+/// Append-only. Every row takes goods from one holder and gives them to another.
+/// The two sides may be different items: 96 kg of rod leaves the job worker and
+/// 480 bolts enter the store. A mistake is fixed by a reversal row (negative,
+/// reversesId set) plus a new row. The database works out both sides.
+model StockMovement {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  companyId     String       @map("company_id") @db.Uuid
+  kind          MovementKind
+  challanLineId String?      @map("challan_line_id") @db.Uuid
+  receiptLineId String?      @map("receipt_line_id") @db.Uuid
+
+  fromHolderId  String         @default(dbgenerated()) @map("from_holder_id") @db.Uuid
+  fromItemId    String         @default(dbgenerated()) @map("from_item_id") @db.Uuid
+  fromCondition StockCondition @default(dbgenerated()) @map("from_condition")
+  fromQuantity  Decimal        @default(dbgenerated()) @map("from_quantity") @db.Decimal(18, 3)
+  toHolderId    String         @default(dbgenerated()) @map("to_holder_id") @db.Uuid
+  toItemId      String         @default(dbgenerated()) @map("to_item_id") @db.Uuid
+  toCondition   StockCondition @default(dbgenerated()) @map("to_condition")
+  toQuantity    Decimal        @default(dbgenerated()) @map("to_quantity") @db.Decimal(18, 3)
+
+  reversesId String?  @unique @map("reverses_id") @db.Uuid // a row can be reversed once
+  reason     String? // required on a reversal or a corrected dispatch
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company     Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  challanLine ChallanLine?   @relation(fields: [companyId, challanLineId], references: [companyId, id], onDelete: Restrict)
+  receiptLine ReceiptLine?   @relation(fields: [companyId, receiptLineId], references: [companyId, id], onDelete: Restrict)
+  fromHolder  Holder         @relation("FromHolder", fields: [companyId, fromHolderId], references: [companyId, id], onDelete: Restrict)
+  fromItem    Item           @relation("FromItem", fields: [companyId, fromItemId], references: [companyId, id], onDelete: Restrict)
+  toHolder    Holder         @relation("ToHolder", fields: [companyId, toHolderId], references: [companyId, id], onDelete: Restrict)
+  toItem      Item           @relation("ToItem", fields: [companyId, toItemId], references: [companyId, id], onDelete: Restrict)
+  reverses    StockMovement? @relation("Reversal", fields: [companyId, reversesId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  reversedBy  StockMovement? @relation("Reversal")
+
+  @@unique([companyId, id])
+  @@unique([companyId, reversesId])
+  @@index([companyId, challanLineId])
+  @@index([companyId, receiptLineId])
+  @@map("stock_movement")
+}
+
+// ---------- Matching and research log ----------
+
+/// One run covers all open returns of one job worker. All three methods run on
+/// the same input; only shownMethod appears on screen.
+model MatchRun {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  companyId     String      @map("company_id") @db.Uuid
+  jobWorkerId   String      @map("job_worker_id") @db.Uuid
+  shownMethod   MatchMethod @map("shown_method")
+  engineVersion String      @map("engine_version")
+  config        Json // weights and limits used
+  input         Json // open lines and return lines as the engine saw them
+  timings       Json // microseconds per method
+  createdBy     String      @map("created_by") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company     Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobWorker   JobWorker         @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+  suggestions MatchSuggestion[]
+  decisions   MatchDecision[]
+
+  @@unique([companyId, id])
+  @@index([companyId, jobWorkerId, createdAt])
+  @@map("match_run")
+}
+
+model MatchSuggestion {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  companyId     String      @map("company_id") @db.Uuid
+  matchRunId    String      @map("match_run_id") @db.Uuid
+  method        MatchMethod
+  receiptLineId String      @map("receipt_line_id") @db.Uuid
+  challanLineId String?     @map("challan_line_id") @db.Uuid // null = left unmatched
+  quantity      Decimal     @db.Decimal(18, 3) // in the challan's unit
+  score         Decimal?    @db.Decimal(9, 4)
+  reasons       Json // codes and values, translated on screen
+
+  matchRun    MatchRun     @relation(fields: [companyId, matchRunId], references: [companyId, id], onDelete: Restrict)
+  receiptLine ReceiptLine  @relation(fields: [companyId, receiptLineId], references: [companyId, id], onDelete: Restrict)
+  challanLine ChallanLine? @relation(fields: [companyId, challanLineId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([companyId, matchRunId])
+  @@map("match_suggestion")
+}
+
+/// The person's final choice. The quantities chosen are its allocations.
+model MatchDecision {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  companyId       String       @map("company_id") @db.Uuid
+  matchRunId      String?      @map("match_run_id") @db.Uuid
+  receiptLineId   String       @map("receipt_line_id") @db.Uuid
+  type            DecisionType
+  note            String?
+  clientRequestId String       @map("client_request_id") @db.Uuid
+  decidedBy       String       @map("decided_by") @db.Uuid
+  decidedAt       DateTime     @default(now()) @map("decided_at") @db.Timestamptz(3)
+
+  matchRun    MatchRun?         @relation(fields: [companyId, matchRunId], references: [companyId, id], onDelete: Restrict)
+  receiptLine ReceiptLine       @relation(fields: [companyId, receiptLineId], references: [companyId, id], onDelete: Restrict)
+  allocations MatchAllocation[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, clientRequestId, receiptLineId])
+  @@map("match_decision")
+}
+
+/// Links a return line to a challan line, in the challan's unit. This moves no
+/// goods, so it is not a stock movement. Append-only, corrected by reversal.
+model MatchAllocation {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  matchDecisionId String   @map("match_decision_id") @db.Uuid
+  receiptLineId   String   @map("receipt_line_id") @db.Uuid
+  challanLineId   String   @map("challan_line_id") @db.Uuid
+  quantity        Decimal  @db.Decimal(18, 3)
+  reversesId      String?  @unique @map("reverses_id") @db.Uuid
+  reason          String?
+  createdBy       String   @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  matchDecision MatchDecision    @relation(fields: [companyId, matchDecisionId], references: [companyId, id], onDelete: Restrict)
+  receiptLine   ReceiptLine      @relation(fields: [companyId, receiptLineId], references: [companyId, id], onDelete: Restrict)
+  challanLine   ChallanLine      @relation(fields: [companyId, challanLineId], references: [companyId, id], onDelete: Restrict)
+  reverses      MatchAllocation? @relation("AllocationReversal", fields: [companyId, reversesId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  reversedBy    MatchAllocation? @relation("AllocationReversal")
+
+  @@unique([companyId, id])
+  @@unique([companyId, reversesId])
+  @@index([companyId, challanLineId])
+  @@index([companyId, receiptLineId])
+  @@map("match_allocation")
+}
+
+// ---------- Support ----------
+
+/// Append-only, so a signed challan photo stays as evidence.
+model Attachment {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  companyId  String         @map("company_id") @db.Uuid
+  kind       AttachmentKind @default(PHOTO)
+  challanId  String?        @map("challan_id") @db.Uuid
+  receiptId  String?        @map("receipt_id") @db.Uuid
+  storageKey String         @unique @map("storage_key")
+  mimeType   String         @map("mime_type")
+  sizeBytes  Int            @map("size_bytes")
+  createdBy  String         @map("created_by") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  challan Challan? @relation(fields: [companyId, challanId], references: [companyId, id], onDelete: Restrict)
+  receipt Receipt? @relation(fields: [companyId, receiptId], references: [companyId, id], onDelete: Restrict)
+
+  confirmations ChallanConfirmation[]
+
+  @@unique([companyId, id])
+  @@map("attachment")
+}
+
+/// WhatsApp only tells us the link was opened, not that the message was sent.
+model ReminderLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  jobWorkerId String   @map("job_worker_id") @db.Uuid
+  message     String
+  openedBy    String   @map("opened_by") @db.Uuid
+  openedAt    DateTime @default(now()) @map("opened_at") @db.Timestamptz(3)
+
+  jobWorker JobWorker @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
+
+  @@index([companyId, jobWorkerId, openedAt])
+  @@map("reminder_log")
+}
+
+model ImportBatch {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  kind       String // items, job_workers, open_challans
+  fileName   String   @map("file_name")
+  fileSha256 String   @map("file_sha256")
+  rowCount   Int      @map("row_count")
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, kind, fileSha256]) // the same file cannot be loaded twice
+  @@map("import_batch")
+}
+
+/// Append-only. Written in the same transaction as the change it records.
+model AuditEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String // challan.issue, match.approve, rule.change, export.research
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, createdAt])
+  @@index([companyId, entityType, entityId])
+  @@map("audit_event")
+}
