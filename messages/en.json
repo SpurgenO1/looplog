@@ -30,7 +30,8 @@
     "submit": "Log in",
     "jobWorker": "Job workers do not need a password. Open the link sent to you on WhatsApp.",
     "forgot": "Forgot your password? Ask the owner of your company for a new link.",
-    "newCompany": "Start a new company"
+    "newCompany": "Start a new company",
+    "scanned": "Log in to open the challan that you scanned."
   },
   "setup": {
     "title": "Start a new company",
@@ -82,8 +83,14 @@
     "challans": "Challans",
     "challansHelp": "What went out, and what is still out",
     "myChallans": "My challans",
-    "myChallansHelp": "Goods the company sent to you",
-    "work": "Work"
+    "work": "Work",
+    "toConfirm": "Goods to confirm",
+    "allConfirmed": "Nothing to confirm now.",
+    "moreToConfirm": "There are more. Confirm these first.",
+    "goodsHere": "Goods with you",
+    "noGoods": "No goods with you now.",
+    "since": "Oldest challan: {day}",
+    "differences": "Challans with a different quantity: {count}"
   },
   "people": {
     "title": "People and phones",
@@ -207,7 +214,12 @@
         "issue": "Issued the challan {number} to {name}",
         "correct": "Corrected the quantity of {name} on {number}",
         "cancel": "Cancelled the challan {number}",
-        "date": "Changed the expected date of {number}"
+        "date": "Changed the expected date of {number}",
+        "confirm": "Confirmed the goods of {number}: all as written",
+        "differ": "Reported a different quantity on {number}",
+        "record": "Recorded the signed challan {number}: all as written",
+        "recordDiffer": "Recorded the signed challan {number}, with a different quantity",
+        "settle": "Closed the difference on {number}"
       },
       "photo": {
         "add": "Added a photo to the challan for {name}",
@@ -422,7 +434,57 @@
     "photoHint": "The place where it was taken is removed from the photo. After you issue the challan, photos cannot be removed.",
     "photoHintIssued": "The place where it was taken is removed from the photo. This challan is issued, so a photo cannot be removed later.",
     "photoChosen": "Chosen: {name}",
-    "history": "History"
+    "history": "History",
+    "DIFFERS": "Different quantity"
+  },
+  "arrival": {
+    "title": "Goods received",
+    "WAITING": "Not confirmed yet",
+    "RECOUNT": "Needs a new count",
+    "DIFFERS": "Different quantity",
+    "SETTLED": "Difference settled",
+    "JOB_WORKER": "Confirmed by job worker",
+    "STAFF": "Recorded by staff",
+    "countedBy": "Counted by job worker",
+    "waitingHelp": "The job worker has not confirmed these goods yet.",
+    "please": "Count the goods, then say what you got.",
+    "recountHelp": "The sent quantity was corrected after the last count. The job worker is asked to confirm again.",
+    "recountYou": "The company corrected the sent quantity. Please confirm again.",
+    "differsHelp": "If the job worker is right, first correct the quantity below. Then close this with a note. Both numbers stay.",
+    "differsYou": "The company can see this. If your count was wrong, send a new one.",
+    "compare": "{item}: sent {sent} {unit}, received {received}",
+    "cameOn": "Goods came on {day}",
+    "sentBy": "{who}, {time}",
+    "noteIs": "Note: {note}",
+    "settledNote": "How it was settled: {note}",
+    "signedPhoto": "Photo of the signed challan",
+    "earlier": "Earlier counts",
+    "confirm": "Confirm the goods",
+    "again": "Send a new count",
+    "againHelp": "Your earlier count stays in the history.",
+    "from": "{company} sent you these goods",
+    "sentLine": "Sent: {sent} {unit}",
+    "choice": "What did you get?",
+    "choicePaper": "What does the signed challan say?",
+    "same": "Everything, as written",
+    "different": "Something is different",
+    "received": "{item}: received, in {unit}",
+    "receivedHint": "Enter 0 if none came.",
+    "receivedOn": "Date the goods came",
+    "note": "Note (if you want)",
+    "submit": "Confirm",
+    "record": "The job worker signed on paper?",
+    "recordHelp": "Use this only when the job worker cannot confirm on a phone. It is always shown as “Recorded by staff”.",
+    "chooseSigned": "Take a photo of the signed challan",
+    "signedHint": "The writing and the signature must be easy to read.",
+    "saveRecord": "Save the signed challan",
+    "settleNote": "How was it settled?",
+    "settle": "Close the difference"
+  },
+  "scan": {
+    "title": "This challan is from {company}",
+    "now": "You are now in {company}.",
+    "open": "Open it in {company}"
   },
   "paper": {
     "title": "DELIVERY CHALLAN FOR JOB WORK",
@@ -514,7 +576,17 @@
     "photoMissing": "Choose a photo.",
     "photoTooBig": "This photo is larger than 10 MB. Choose a smaller one.",
     "photoWrong": "This file is not a photo that can be read. Use a JPEG, PNG or WebP photo.",
-    "tooManyPhotos": "A challan can have at most 10 photos."
+    "tooManyPhotos": "A challan can have at most 10 photos.",
+    "choiceMissing": "Choose what you got.",
+    "nothingDiffers": "These are the same quantities as sent. Change a number, or choose “Everything, as written”.",
+    "lineReceivedWrong": "Enter the quantity as a number, such as 480 or 4.5. Enter 0 if none came.",
+    "receivedEarly": "The goods cannot come before the challan date.",
+    "receivedFuture": "The date the goods came cannot be after today.",
+    "sentChanged": "The sent quantity was corrected just now. Load the page again and look at it.",
+    "jobWorkerConfirmed": "The job worker already confirmed this on a phone. Staff cannot replace that.",
+    "nothingSent": "Nothing was sent on this challan, so there is nothing to confirm.",
+    "noteMissing": "Write how it was settled.",
+    "goodsArrived": "These goods were confirmed as received, so the challan cannot be cancelled. Correct the quantity instead."
   },
   "missing": {
     "title": "You cannot open this page",

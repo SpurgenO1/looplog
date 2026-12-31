@@ -9,7 +9,7 @@ import { log } from "@/modules/audit";
 import type { Acting } from "@/modules/auth/session";
 import { correctDispatch, dispatch } from "@/modules/ledger";
 import type { Refusal } from "./drafts";
-import { findChallan, fingerprint } from "./read";
+import { findChallan, fingerprint, lockChallan } from "./read";
 
 const no = (error: Refusal["error"]): Refusal => ({ ok: false, error });
 type Result = { ok: true } | Refusal;
@@ -98,11 +98,14 @@ export async function correctLine(me: Acting, input: { lineId: string; quantity:
 export async function cancelChallan(me: Acting, id: string, reason: string): Promise<Result> {
   try {
     return await inCompany(me.actor, async (tx): Promise<Result> => {
+      await lockChallan(tx, id);
       const challan = await tx.challan.findUnique({ where: { id }, select: { status: true, number: true, lines: { select: { id: true, itemId: true } } } });
       if (!challan) return no("notFound");
       if (challan.status === "CANCELLED") return { ok: true };
       if (challan.status !== "ISSUED") return no("notIssued");
       if (!reason) return no("reasonMissing");
+      const arrived = { receivedQuantity: { gt: 0 }, confirmation: { challanId: id, replacedBy: { is: null } } }; // in the newest count
+      if (await tx.challanConfirmationLine.count({ where: arrived })) return no("goodsArrived");
       for (const line of inOrder(challan.lines)) await correctDispatch(tx, me, line.id, null, reason);
       await tx.challan.update({ where: { id }, data: { status: "CANCELLED" }, select: { id: true } });
       await log(tx, me, { action: "challan.cancel", entityType: "challan", entityId: id, after: { number: challan.number, reason } });

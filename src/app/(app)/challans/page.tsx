@@ -6,7 +6,8 @@ import { nameIn } from "@/i18n/name";
 import { showDay } from "@/i18n/time";
 import { showQuantity } from "@/lib/decimal";
 import { EVERYONE, requireMember, STAFF } from "@/modules/auth/current";
-import { listChallans, STATUSES } from "@/modules/challan/read";
+import { LISTS, listChallans } from "@/modules/challan/read";
+import { ArrivalMark } from "./arrival-mark";
 
 const SHOWN = 3;
 
@@ -15,12 +16,12 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const search = String(params.q ?? "").trim().slice(0, 80);
   const page = pageNumber(params.page);
-  const status = STATUSES.find((name) => name === params.status) ?? "ISSUED";
+  const status = LISTS.find((name) => name === params.status) ?? "ISSUED";
   const { rows, more } = await listChallans(me, status, search, page);
   const language = await getLocale();
   const t = await getTranslations();
   // A job worker never sees a draft, so they are not offered one either.
-  const tabs = STATUSES.filter((name) => name !== "DRAFT" || me.role !== "JOB_WORKER");
+  const tabs = LISTS.filter((name) => name !== "DRAFT" || me.role !== "JOB_WORKER");
   return (
     <>
       <h1 className="text-2xl font-bold leading-snug">{t(me.role === "JOB_WORKER" ? "home.myChallans" : "challans.title")}</h1>
@@ -48,12 +49,13 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
               <span className="block text-ink-soft">{showDay(language, row.challanDate)}</span>
               {row.lines.slice(0, SHOWN).map((line, i) => (
                 <span key={i} className="block">
-                  {t(status === "ISSUED" ? "challans.pendingRow" : "challans.sentRow", {
+                  {t(row.arrival ? "challans.pendingRow" : "challans.sentRow", {
                     item: nameIn(language, line), unit: line.unit, sent: showQuantity(line.quantity), pending: showQuantity(line.pending ?? 0),
                   })}
                 </span>
               ))}
               {row.lines.length > SHOWN && <span className="block">{t("challans.moreItems", { count: row.lines.length - SHOWN })}</span>}
+              {row.arrival && <span className="mt-1 block"><ArrivalMark arrival={row.arrival} /></span>}
             </Link>
           </li>
         ))}

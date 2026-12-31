@@ -1,6 +1,6 @@
 // Every screen in both languages: fits a small phone, and has no text in the wrong language.
 import { expect, test, type Page } from "@playwright/test";
-import { accept, addItem, addRule, draftChallan, invite, issueChallan, join, makeLists, newPage, startCompany } from "./helpers";
+import { accept, addItem, addRule, draftChallan, invite, issueChallan, join, makeLists, newPage, query, startCompany } from "./helpers";
 
 async function check(page: Page, language: "en" | "ta", name: string, project: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
@@ -165,6 +165,64 @@ for (const language of ["en", "ta"] as const) {
     await check(page, language, "challan-new", project);
     await look(worker, "worker-challans", "/challans");
     await look(worker, "worker-challan", sent);
+  });
+
+  test(`every screen about what arrived (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: worker, phone } = await join(browser, page, "Job worker", "Murugan");
+    const speak = (one: Page, to: string) => one.context().addCookies([{ name: "lang", value: to, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path?: string) => {
+      if (path) await one.goto(path);
+      for (const summary of await one.locator("summary").all()) await summary.click();
+      await check(one, language, name, project);
+    };
+    await speak(worker, language);
+    await look(worker, "worker-home-empty", "/");
+    await makeLists(page);
+    const sent = await draftChallan(page, "Murugan Works");
+    await issueChallan(page);
+    const [{ qr_token: code }] = await query("SELECT qr_token FROM challan WHERE id = $1", [sent.split("/").pop()]);
+
+    await look(worker, "worker-home-confirm", "/");
+    await look(worker, "worker-waiting", sent);
+    await worker.goto(`${sent}/confirm`);
+    await worker.locator("main form button").click();
+    await expect(worker.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+    await look(worker, "worker-confirm");
+    await worker.getByRole("radio").last().check();
+    await worker.locator("input[name=received]").fill("97");
+    await look(worker, "worker-confirm-different");
+    await worker.locator("main form button").click();
+    await expect(worker).toHaveURL(sent);
+    await look(worker, "worker-differs");
+
+    await speak(page, language);
+    await look(page, "home-differs", "/");
+    await look(page, "challans-differs", "/challans?status=DIFFERS");
+    await look(page, "challan-differs-history", sent);
+    await page.locator("section input[name=note]").first().fill("100 = 97 + 3");
+    await page.locator("section form button").first().click();
+    await expect(page.locator("section input[name=note]")).toHaveCount(0);
+    await look(page, "challan-settled-history");
+    await worker.goto(`${sent}/confirm`);
+    await worker.getByRole("radio").first().check();
+    await worker.locator("main form button").click();
+    await expect(worker).toHaveURL(sent);
+    await look(worker, "worker-two-counts");
+    await look(page, "activity-lists-arrival", "/settings/activity");
+
+    const guest = await newPage(browser, language);
+    await look(guest, "login-scanned", `/q/${code}`);
+    // The same phone also works for a second company, and is now in that one.
+    const other = await newPage(browser);
+    await startCompany(other, "Test Fasteners");
+    const second = await invite(other, "Job worker", "Murugan", phone);
+    await speak(worker, "en");
+    await accept(worker, second.link);
+    await expect(worker.getByRole("heading", { name: "Hello, Murugan" })).toBeVisible();
+    await speak(worker, language);
+    await look(worker, "worker-other-company", `/q/${code}`);
   });
 }
 

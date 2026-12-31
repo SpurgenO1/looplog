@@ -11,6 +11,7 @@ export const ACTIONS = [
   "unit.create", "unit.update", "process.create", "process.update",
   "job_worker.create", "job_worker.update",
   "challan.create", "challan.update", "challan.delete", "challan.issue", "challan.correct", "challan.cancel", "challan.date",
+  "challan.confirm", "challan.differ", "challan.record", "challan.recordDiffer", "challan.settle",
   "photo.add", "photo.remove",
   "sample.create",
 ] as const;

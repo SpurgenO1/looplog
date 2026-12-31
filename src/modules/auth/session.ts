@@ -13,7 +13,7 @@ const NOTE_LAST_SEEN_EVERY = 5 * 60 * 1000;
 
 export const sessionEnd = () => new Date(Date.now() + SESSION_DAYS * DAY);
 
-export type CompanyChoice = { membershipId: string; companyName: string; role: Role };
+export type CompanyChoice = { membershipId: string; companyName: string; role: Role; /** For inCompany(). */ actor: Actor };
 
 /** The person, company and role behind one request. Read from the database every time. */
 export type SignedIn = {
@@ -58,15 +58,16 @@ export async function findSession(code: string | undefined): Promise<Found> {
     const current = access.find((row) => row.membershipId === session.activeMembershipId) ?? (access.length === 1 ? access[0] : undefined);
     const companies = access.map(({ membership }) => ({
       membershipId: membership.id, companyName: membership.company.name, role: membership.role,
+      actor: { companyId: membership.companyId, userId: session.userId, jobWorkerId: membership.jobWorkerId ?? undefined },
     }));
     if (!current) return { state: "choose", companies };
 
     const { membership } = current;
+    const { actor } = companies.find((row) => row.membershipId === membership.id)!;
     const user = await tx.user.findUniqueOrThrow({
       where: { id: session.userId },
       select: { id: true, name: true, phone: true, passwordHash: true },
     });
-    const actor: Actor = { companyId: membership.companyId, userId: user.id, jobWorkerId: membership.jobWorkerId ?? undefined };
     if (Date.now() - current.lastSeenAt.getTime() > NOTE_LAST_SEEN_EVERY) {
       await become(actor);
       await tx.sessionAccess.updateMany({ where: { id: current.id }, data: { lastSeenAt: new Date() } });

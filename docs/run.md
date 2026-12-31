@@ -75,7 +75,7 @@ In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE
 | Job worker | 00000 00013, by the one-time link that `db:seed` prints | SAMPLE Kaveri Fasteners |
 | Owner | 00000 00002 | SAMPLE Vaigai Tools |
 
-Each sample company has four items (rod, pin, rod scrap and a cutting die), one rule (1 PCS of pin uses 0.2 KG of rod), two processes, one or two job workers, one issued challan and one draft.
+Each sample company has four items (rod, pin, rod scrap and a cutting die), one rule (1 PCS of pin uses 0.2 KG of rod), two processes, one or two job workers, two issued challans and one draft. On one of the challans of SAMPLE Kaveri Fasteners, the job worker counted 195 of 200 pins, so there is a difference to look at.
 
 The sample challans are added once. If you issue, cancel or delete them, they stay that way.
 

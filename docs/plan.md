@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -125,9 +125,28 @@ The paper has the details listed in [Rule 55 of the CGST Rules](https://taxinfor
 
 Left for later modules:
 
-- Module 4: confirming on the QR page. A person who scans before logging in lands on Home after login; they should land on the challan.
 - Module 9: goods that were already with job workers before the company started using LOOPLOG. They come in through the Excel import, not through a new challan.
 - Module 10: a backup must hold the database and the photo folder together.
+
+### Confirming what arrived (module 4)
+
+| Rule | How it is kept |
+|---|---|
+| Scanning or opening a page confirms nothing | The job worker must be signed in, choose an answer and press a button. No answer is chosen beforehand |
+| Only the job worker of the challan confirms it | Database trigger, and row security. The owner or store staff cannot do it in their name |
+| The backup is a signed paper | Staff need a photo of it. It is always shown as "recorded by staff" |
+| Staff never replace the job worker's own count | Database trigger. The job worker can replace one that staff recorded |
+| A new count never erases an old one | Each count names the one it replaces. The database allows one first count, and one replacement for each, so two at the same moment cannot both be saved |
+| Nobody confirms a number they did not see | The form sends back the sent quantity that was on the screen. If it was corrected meanwhile, nothing is saved |
+| A different quantity is a dispute | The sent quantity and the stock do not change. Only a note from the owner or store staff closes it, also when a new count agrees |
+| A quantity corrected after the count is confirmed again | The challan returns to the job worker's list, unless the new quantity is the one they counted |
+| Goods that arrived cannot be cancelled | The newest count must be 0 for every item |
+| A scan leads back to the challan after login | Only an address of the form `/q/…` is accepted, so a prepared link cannot send anyone to another website |
+| One phone can work for several companies | A scan also looks in the other companies this phone may open. It asks before it switches |
+
+The database view `challan_arrival` decides where each challan stands: not confirmed, confirmed, different, settled, or a new count needed.
+
+A job worker who is not signed in has no password, so the login page tells them to open their WhatsApp link. After that, the challan is at the top of their home page.
 
 For module 5: each job worker gets a usual choice for scrap (returned or kept).
 
@@ -138,7 +157,7 @@ For module 5: each job worker gets a usual choice for scrap (returned or kept).
 | Company, people, deadline rules, research consent | Yes | - | - | - |
 | Items, units, processes, job workers | Yes | Yes | - | Read |
 | Challans and inward entries | Yes | Yes | Own, read | Read |
-| Confirm quantity received (login) | - | - | Own | - |
+| Confirm quantity received (login), send a new count | - | - | Own | - |
 | Record a signed challan (photo) | Yes | Yes | - | - |
 | Close a dispute, with a note | Yes | Yes | - | - |
 | Change a standard conversion, with a reason | Yes | Yes | - | Read |
@@ -158,11 +177,11 @@ For module 5: each job worker gets a usual choice for scrap (returned or kept).
 | 3 | Create company | `/setup` | New owner |
 | 4 | Choose company (only if in several) | `/choose-company` | All |
 | 5 | Dashboard: pending by job worker, age, overdue | `/` | Owner, store, accountant |
-| 6 | Job worker home: my pending goods | `/my` | Job worker |
+| 6 | Job worker home: goods to confirm, goods with me | `/` | Job worker |
 | 7 | Challan list and filters | `/challans` | All (own for job worker) |
 | 8 | New or draft challan | `/challans/new`, `/challans/[id]/edit` | Owner, store |
 | 9 | Challan detail: balance, dispute, signed photo, history, PDF, correction | `/challans/[id]`, `/challans/[id]/pdf`, `/photos/[id]` | All (own for job worker) |
-| 10 | QR page: confirm quantity received, after login | `/q/[token]` | Job worker (staff see detail) |
+| 10 | QR address, then confirm quantity received | `/q/[token]`, `/challans/[id]/confirm` | Job worker (others see the challan) |
 | 11 | Inward list | `/receipts` | Owner, store, accountant |
 | 12 | New inward entry: item, unit, conversion or weight, live equivalent | `/receipts/new` | Owner, store |
 | 13 | Inward detail and correction | `/receipts/[id]` | Owner, store, accountant |
@@ -193,7 +212,7 @@ looplog/
     app/
       (auth)/               login, invite, setup, choose-company
       (app)/                dashboard, challans, receipts, matching, alerts,
-                            masters, import, reports, settings, my
+                            masters, import, reports, settings
                             also q/[token] (QR address), photos and the challan PDF
       api/                  health check, Excel downloads
     modules/                business logic, one folder per area
@@ -291,7 +310,8 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | One company opening another's data | - | Every module | Module 1 onward |
 | 100 kg rod, 480 pieces and 4 kg scrap | Module 6 | Module 0 | Module 7 |
 | Scrap kept by the job worker | Module 6 | Module 5 | Module 7 |
-| Confirmation, dispute | - | Module 0 | Module 4 |
+| Confirmation, dispute, signed paper, two at once | - | Modules 0 and 4 | Module 4 |
+| One phone in two companies; login after a scan | - | Module 4 | Module 4 |
 | Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
 | Conversion changed with a reason; old version kept; two people at once | - | Module 2 | Module 2 |
 
@@ -317,6 +337,7 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 
 - The PDF needs Chrome and a Tamil font on the computer that runs the app. Windows has both once Chrome is installed. A Linux server needs Chromium (`CHROME_PATH`) and the Noto Sans Tamil font, or Tamil prints as empty boxes. A unit test checks that a Tamil font is inside the PDF.
 - The QR code holds the address the app had when the PDF was opened. Set `APP_URL` before printing real challans, or a phone cannot open `localhost`.
+- A database check that runs when a transaction ends sees only what the signed-in person may see at that moment. The app keeps one person for a whole transaction. A test script that changes the person must run the check first (`SET CONSTRAINTS … IMMEDIATE`).
 - Prisma 7.10.1 reads related tables at the same moment inside one transaction, and `pg` prints a deprecation warning about it. It works with `pg` 8. Do not move to `pg` 9 before Prisma supports it.
 - Prisma 7.10.1 `migrate diff` prints nothing and reports success if the config has no database URL. Always check that its output is not empty.
 - Row security also applies to the table owner. A later migration that changes existing rows must lift `FORCE ROW LEVEL SECURITY` for that step and put it back, or it silently finds no rows.

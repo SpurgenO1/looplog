@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import type { Role } from "@/generated/prisma/enums";
 import { deviceLabel } from "./device";
+import { withNext } from "./next";
 import { endSession, findSession, renewSession, SESSION_DAYS, type SignedIn } from "./session";
 
 const COOKIE = "looplog_session";
@@ -14,6 +15,7 @@ export const EVERYONE = ["OWNER", "STORE", "JOB_WORKER", "ACCOUNTANT"] as const 
 export const OWNER_ONLY = ["OWNER"] as const satisfies Role[];
 /** Those who enter and change records. */
 export const STAFF = ["OWNER", "STORE"] as const satisfies Role[];
+export const JOB_WORKERS = ["JOB_WORKER"] as const satisfies Role[];
 /** Those who may look at all of the company's records. */
 export const READERS = ["OWNER", "STORE", "ACCOUNTANT"] as const satisfies Role[];
 
@@ -25,12 +27,12 @@ export const currentSession = cache(async () => findSession(await sessionCode())
 /**
  * Put this first in every page. It checks the login, the company and the role on
  * the server. With the wrong role the page answers "not found", so it does not
- * even say that the page exists.
+ * even say that the page exists. "next" is where to go after logging in.
  */
-export async function requireMember(roles: readonly Role[]): Promise<SignedIn> {
+export async function requireMember(roles: readonly Role[], next?: Promise<string>): Promise<SignedIn> {
   const found = await currentSession();
-  if (found.state === "signedOut") redirect("/login");
-  if (found.state === "choose") redirect("/choose-company");
+  if (found.state === "signedOut") redirect(withNext("/login", await next));
+  if (found.state === "choose") redirect(withNext("/choose-company", await next));
   if (!roles.includes(found.me.role)) notFound();
   return found.me;
 }

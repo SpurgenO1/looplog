@@ -4,9 +4,10 @@ import { appendFileSync, existsSync } from "node:fs";
 import type { Role } from "../src/generated/prisma/enums";
 import { inCompany, type Tx } from "../src/lib/db";
 import { showPhone } from "../src/lib/phone";
-import { readDay, today } from "../src/lib/dates";
+import { readDay, today, writeDay } from "../src/lib/dates";
 import { createNewLink } from "../src/modules/auth/invites";
 import { hashPassword, randomPassword } from "../src/modules/auth/password";
+import { confirmGoods } from "../src/modules/challan/confirm";
 import { saveDraft } from "../src/modules/challan/drafts";
 import { issueChallan } from "../src/modules/challan/issue";
 import { fingerprint, readChallan } from "../src/modules/challan/read";
@@ -28,6 +29,8 @@ const samplePassword = process.env.SAMPLE_PASSWORD;
 
 /** Fixed ids, so running the seed twice changes nothing. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+const daysAgo = (days: number) => readDay(today(new Date(Date.now() - days * 24 * 60 * 60 * 1000)))!;
 
 type Sample = { base: number; name: string; owner: string; phone: string; workers: string[] };
 
@@ -111,21 +114,21 @@ async function fillLists({ base, name, workers }: Sample) {
   });
 }
 
-/** One issued challan and one draft, made by the same code as the screens. Added once. */
+/** Issued challans and one draft, made by the same code as the screens. Added once. */
 async function addChallans({ base, name, workers }: Sample) {
   const me = { companyId: id(base), membershipId: id(base + 2), actor: { companyId: id(base), userId: id(base + 1) } };
-  const challanDate = readDay(today(new Date(Date.now() - 10 * 24 * 60 * 60 * 1000)))!;
   const samples = [
-    { worker: 0, issue: true, lines: [{ itemId: id(base + 30), processId: id(base + 20), quantity: "100", taxableValue: "7500" }] },
-    { worker: workers.length - 1, issue: false, lines: [{ itemId: id(base + 31), processId: id(base + 21), quantity: "480", taxableValue: null }] },
+    { worker: 0, issue: true, daysAgo: 10, lines: [{ itemId: id(base + 30), processId: id(base + 20), quantity: "100", taxableValue: "7500" }] },
+    { worker: workers.length - 1, issue: false, daysAgo: 10, lines: [{ itemId: id(base + 31), processId: id(base + 21), quantity: "480", taxableValue: null }] },
+    { worker: 0, issue: true, daysAgo: 5, lines: [{ itemId: id(base + 31), processId: id(base + 20), quantity: "200", taxableValue: "2400" }] },
   ];
-  for (const [i, { worker, issue, lines }] of samples.entries()) {
+  for (const [i, { worker, issue, daysAgo: days, lines }] of samples.entries()) {
     const requestId = id(base + 60 + i);
     if (await inCompany(me.actor, (tx) => tx.challan.count({ where: { clientRequestId: requestId } }))) continue;
     // A sample that you deleted or switched off stays that way.
     if (await inCompany(me.actor, (tx) => tx.auditEvent.count({ where: { entityType: "sample_challan", entityId: requestId } }))) continue;
     const saved = await saveDraft(me, { requestId }, {
-      jobWorkerId: id(base + 40 + worker), challanDate, expectedReturnDate: null, source: "STORE", vehicleNumber: "TN 00 AA 0000", notes: "Sample data, not a real challan", lines,
+      jobWorkerId: id(base + 40 + worker), challanDate: daysAgo(days), expectedReturnDate: null, source: "STORE", vehicleNumber: "TN 00 AA 0000", notes: "Sample data, not a real challan", lines,
     });
     if (!saved.ok) throw new Error(saved.error);
     await inCompany(me.actor, (tx) => tx.auditEvent.create({ data: { companyId: me.companyId, actorId: me.membershipId, action: "sample.create", entityType: "sample_challan", entityId: requestId } }));
@@ -136,6 +139,20 @@ async function addChallans({ base, name, workers }: Sample) {
     }
     console.log(`${name}: sample ${issue ? "challan" : "draft"} added`);
   }
+}
+
+/** The sample job worker counted 195 pins of 200, so there is one difference to look at. Added once. */
+async function addCount() {
+  const me = { companyId: id(1000), membershipId: id(1056), actor: { companyId: id(1000), userId: id(1055), jobWorkerId: id(1040) } };
+  const found = await inCompany(me.actor, (tx) => tx.challan.findFirst({ where: { clientRequestId: id(1062) }, select: { id: true } }));
+  const challan = found && (await readChallan(me, found.id));
+  if (!challan || challan.arrival?.state !== "WAITING") return;
+  const saved = await confirmGoods(me, {
+    challanId: challan.id, seen: "", receivedDate: writeDay(daysAgo(4)), note: "Sample data", same: false,
+    lines: challan.lines.map((line) => ({ lineId: line.id, sent: line.balance!.sent, received: "195" })),
+  });
+  if (!saved.ok) throw new Error(saved.error);
+  console.log(`${SAMPLES[0]!.name}: sample count added (195 of 200)`);
 }
 
 type Login = { company: number; user: number; member: number; role: Role; name: string; phone: string; jobWorker?: number };
@@ -166,6 +183,7 @@ for (const sample of SAMPLES) await fillLists(sample);
 for (const sample of SAMPLES) await addChallans(sample);
 const passwordHash = await hashPassword(samplePassword);
 for (const login of LOGINS) await restoreLogin(login, passwordHash);
+await addCount();
 
 console.log("\nSample logins (this computer only)");
 for (const { role, name, phone } of LOGINS) {

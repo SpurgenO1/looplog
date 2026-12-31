@@ -9,6 +9,7 @@ import type { FormState } from "@/lib/form-state";
 import { normalisePhone } from "@/lib/phone";
 import { currentSession, dropCookie, newCompaniesAllowed, requestFrom, sessionCode, startCookie } from "@/modules/auth/current";
 import { acceptInvite, previewInvite, type InvitePreview } from "@/modules/auth/invites";
+import { goBackTo, withNext } from "@/modules/auth/next";
 import { passwordProblem } from "@/modules/auth/password";
 import { chooseCompany, signIn } from "@/modules/auth/session";
 import { createCompany, readCompany } from "@/modules/company";
@@ -21,7 +22,7 @@ export async function logIn(_before: FormState, form: FormData): Promise<FormSta
   const result = await signIn({ phone, password: password(form), ...(await requestFrom()) });
   if (!result.ok) return { error: result.error };
   await startCookie(result.code);
-  redirect("/");
+  redirect(goBackTo(form.get("next")) ?? "/");
 }
 
 export async function logOut(): Promise<void> {
@@ -31,8 +32,9 @@ export async function logOut(): Promise<void> {
 
 export async function pickCompany(form: FormData): Promise<void> {
   const membershipId = id(form, "membershipId");
-  if (!membershipId || !(await chooseCompany(await sessionCode(), membershipId))) redirect("/choose-company");
-  redirect("/");
+  const next = goBackTo(form.get("next"));
+  if (!membershipId || !(await chooseCompany(await sessionCode(), membershipId))) redirect(withNext("/choose-company", next));
+  redirect(next ?? "/");
 }
 
 export async function startCompany(_before: FormState, form: FormData): Promise<FormState> {

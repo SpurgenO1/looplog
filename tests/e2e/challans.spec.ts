@@ -143,6 +143,7 @@ test("a job worker sees only their own issued challans, and the QR code only fin
   await murugan.goto("/");
   await expect(murugan.getByRole("link", { name: "New challan" })).toHaveCount(0);
   await murugan.getByRole("link", { name: "My challans" }).first().click();
+  await expect(murugan).toHaveURL("/challans");
   await expect(murugan.getByRole("link", { name: "Drafts" })).toHaveCount(0);
   await murugan.getByRole("link", { name: number }).click();
   await expect(fact(murugan, "Still out")).toHaveText("100 KG");
@@ -162,12 +163,12 @@ test("a job worker sees only their own issued challans, and the QR code only fin
   const guest = await newPage(browser);
   for (const file of [`/q/${code}`, path, image, `${path}/pdf`]) {
     const refused = await guest.request.get(file, { maxRedirects: 0 });
-    expect([refused.status(), refused.headers().location], file).toEqual([307, "/login"]);
+    expect([refused.status(), refused.headers().location], file).toEqual([307, file.startsWith("/q/") ? `/login?next=${encodeURIComponent(file)}` : "/login"]);
   }
-  for (const person of [murugan, page]) {
-    await person.goto(`/q/${code}`);
-    await expect(person).toHaveURL(path);
-  }
+  await page.goto(`/q/${code}`);
+  await expect(page).toHaveURL(path);
+  await murugan.goto(`/q/${code}`);
+  await expect(murugan).toHaveURL(`${path}/confirm`);
   expect(await query("SELECT 1 FROM challan_confirmation WHERE challan_id = $1", [path.split("/").pop()])).toEqual([]);
 });
 

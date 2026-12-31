@@ -15,6 +15,7 @@ import { readLog } from "@/modules/audit";
 import { EVERYONE, requireMember, STAFF } from "@/modules/auth/current";
 import { findChallan, fingerprint, type Line } from "@/modules/challan/read";
 import { cancel, correct, dropDraft, dropPhoto, issue, storeReturnDate } from "../actions";
+import { ArrivalBox } from "./arrival-box";
 import { PhotoForm } from "./photo-form";
 
 const PARTS = ["good", "scrap", "rejected", "processLoss", "short"] as const;
@@ -56,9 +57,10 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         <span className={`rounded-md px-2 py-0.5 font-semibold ${draft ? "bg-copy-yellow" : issued ? "border border-ink-soft" : "bg-copy-pink"}`}>{t(`is${status}`)}</span>
         {me.role === "JOB_WORKER" && <span className="ml-2">{from.name}</span>}
       </p>
+      <ArrivalBox challan={challan} role={me.role} />
       {!draft && (
         <div className="mt-4 grid gap-1">
-          <a href={`/challans/${id}/pdf`} target="_blank" className={`${PRIMARY} flex items-center justify-center`}>{t("pdf")}</a>
+          <a href={`/challans/${id}/pdf`} target="_blank" className={`${issued && me.role === "JOB_WORKER" ? SECONDARY : PRIMARY} flex items-center justify-center`}>{t("pdf")}</a>
           <p className="text-ink-soft">{t("pdfHelp")}</p>
         </div>
       )}

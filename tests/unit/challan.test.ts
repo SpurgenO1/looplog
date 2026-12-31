@@ -73,7 +73,7 @@ const challan: ChallanView = {
   id: "1", status: "ISSUED", number: "JW/26-27/0001", qrToken: "abcdefghijklmnopqrstuvwx", jobWorkerId: "2",
   from: { name: "Kaveri & Sons", address: "1 Test Street, Coimbatore", stateCode: "33", gstin: "33AAPFU0939F1ZV" },
   to: { name: "<b>Platers</b>", address: "2 Test Street, Palakkad", stateCode: "32", gstin: null },
-  challanDate: new Date("2026-12-31"), expectedReturnDate: null, source: "STORE", vehicleNumber: "TN 38 AB 1234", notes: null, photos: [],
+  challanDate: new Date("2026-12-31"), expectedReturnDate: null, source: "STORE", vehicleNumber: "TN 38 AB 1234", notes: null, photos: [], arrival: null, counts: [], settled: null,
   lines: [{
     id: "3", itemId: "4", processId: "5", itemCode: "ROD-10", name: "Steel rod", nameTa: "எஃகு கம்பி", process: "Plating", processTa: "முலாம்", hsn: "7214",
     goodsClass: "INPUT", unit: "KG", quantity: "100", taxableValue: "125000.5",

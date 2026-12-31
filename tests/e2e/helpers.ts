@@ -54,8 +54,7 @@ export async function logIn(page: Page, phone: string, password = PASSWORD) {
 
 type Role = "Owner" | "Store staff" | "Job worker" | "Accountant";
 
-export async function invite(owner: Page, role: Role, name: string) {
-  const phone = newPhone();
+export async function invite(owner: Page, role: Role, name: string, phone = newPhone()) {
   await owner.goto("/settings/people/invite");
   await owner.getByRole("radio", { name: role }).check();
   if (role === "Job worker") {

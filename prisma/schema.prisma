@@ -510,6 +510,7 @@ model ChallanConfirmation {
   companyId          String             @map("company_id") @db.Uuid
   challanId          String             @map("challan_id") @db.Uuid
   source             ConfirmationSource
+  replacesId         String?            @map("replaces_id") @db.Uuid // the count before this one; both stay
   signedAttachmentId String?            @map("signed_attachment_id") @db.Uuid // required when source = STAFF
   receivedDate       DateTime           @map("received_date") @db.Date
   note               String?
@@ -519,9 +520,13 @@ model ChallanConfirmation {
   challan          Challan                   @relation(fields: [companyId, challanId], references: [companyId, id], onDelete: Restrict)
   signedAttachment Attachment?               @relation(fields: [companyId, signedAttachmentId], references: [companyId, id], onDelete: Restrict)
   recorder         Membership                @relation(fields: [companyId, recordedBy], references: [companyId, id], onDelete: Restrict)
+  replaces         ChallanConfirmation?      @relation("Replaces", fields: [companyId, challanId, replacesId], references: [companyId, challanId, id], onDelete: Restrict)
+  replacedBy       ChallanConfirmation?      @relation("Replaces")
   lines            ChallanConfirmationLine[]
 
   @@unique([companyId, id])
+  @@unique([companyId, challanId, id])
+  @@unique([companyId, challanId, replacesId]) // also only one without a "replaces" (NULLS NOT DISTINCT)
   @@index([companyId, challanId])
   @@map("challan_confirmation")
 }

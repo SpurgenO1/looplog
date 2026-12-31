@@ -7,7 +7,11 @@ const read = (file: string) => readFileSync(`src/app/${file}`, "utf8");
 
 test.each(files("(app)/**/page.tsx"))("%s checks login, company and role first", (file) => {
   const body = read(file).split("export default async function")[1] ?? "";
-  expect(body.split("\n")[1]).toMatch(/^ {2}(const me = )?await requireMember\((EVERYONE|READERS|STAFF|OWNER_ONLY)\);$/);
+  expect(body.split("\n")[1]).toMatch(/^ {2}(const me = )?await requireMember\((EVERYONE|READERS|STAFF|JOB_WORKERS|OWNER_ONLY)(, params\.then\(.+\))?\);$/);
+});
+
+test.each(files("(app)/**/confirm/page.tsx"))("%s is for job workers only", (file) => {
+  expect(read(file)).toContain("await requireMember(JOB_WORKERS)");
 });
 
 test.each(files("(app)/**/route.ts"))("%s checks login, company and role first, and only gives something out", (file) => {
@@ -31,9 +35,11 @@ test.each(files("(app)/masters/**/page.tsx"))("%s is closed to job workers", (fi
 test.each(files("(app)/**/actions.ts"))("every action in %s is wrapped in memberAction", (file) => {
   const exported = read(file).match(/^export (?!type ).*$/gm) ?? [];
   expect(exported.length).toBeGreaterThan(0);
-  for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|STAFF|OWNER_ONLY), async /);
+  for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|STAFF|JOB_WORKERS|OWNER_ONLY), async /);
   if (file.includes("/settings/")) expect(read(file)).not.toMatch(/memberAction\((EVERYONE|STAFF)/);
   if (/\/(masters|challans)\//.test(file)) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
+  // Confirming is the one thing that a job worker may save.
+  expect(exported.filter((line) => line.includes("(JOB_WORKERS,"))).toEqual(file.includes("/challans/") ? [expect.stringContaining("const confirm = ")] : []);
 });
 
 test("only these pages, actions and addresses work without being signed in", () => {

@@ -151,11 +151,13 @@ INSERT INTO attachment(id,company_id,kind,challan_id,storage_key,mime_type,size_
 SELECT must_fail('new: an ordinary photo is not a signed challan', 'signed challan first', $q$INSERT INTO challan_confirmation(id,company_id,challan_id,source,signed_attachment_id,received_date,recorded_by) VALUES (u(614),u(1),u(101),'STAFF',u(621),'2026-04-02',u(61))$q$);
 INSERT INTO challan_confirmation(id,company_id,challan_id,source,signed_attachment_id,received_date,recorded_by) VALUES (u(615),u(1),u(101),'STAFF',u(620),'2026-04-02',u(61));
 INSERT INTO challan_confirmation_line(id,company_id,confirmation_id,challan_line_id,received_quantity) VALUES (u(616),u(1),u(615),u(1101),100);
+SET CONSTRAINTS challan_confirmation_counted IMMEDIATE; SET CONSTRAINTS challan_confirmation_counted DEFERRED;
 SELECT must('new: equal quantities are not a dispute, and the entry is marked as staff', (SELECT dispute_status::text FROM challan WHERE id=u(101))='NONE' AND (SELECT source::text FROM challan_confirmation WHERE id=u(615))='STAFF');
 
 SELECT sign_in(1, 13, 51);
 INSERT INTO challan_confirmation(id,company_id,challan_id,source,received_date,recorded_by) VALUES (u(617),u(1),u(102),'JOB_WORKER','2026-04-02',u(63));
 INSERT INTO challan_confirmation_line(id,company_id,confirmation_id,challan_line_id,received_quantity) VALUES (u(618),u(1),u(617),u(1102),97);
+SET CONSTRAINTS challan_confirmation_counted IMMEDIATE; SET CONSTRAINTS challan_confirmation_counted DEFERRED;
 SELECT must('new: a different quantity marks the challan as disputed', (SELECT dispute_status::text FROM challan WHERE id=u(102))='DISPUTED');
 SELECT must('new: both numbers are kept and the sent quantity is unchanged', (SELECT (sent_quantity,received_quantity)=(100,97) FROM challan_confirmation_line WHERE id=u(618)) AND (SELECT sent FROM challan_line_balance WHERE challan_line_id=u(1102))=100);
 SELECT must('new: job worker sees only items on their own challans', EXISTS (SELECT 1 FROM item WHERE id=u(44)) AND NOT EXISTS (SELECT 1 FROM item WHERE id=u(47)) AND (SELECT count(*) FROM item_conversion)=0);

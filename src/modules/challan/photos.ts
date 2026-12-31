@@ -7,44 +7,52 @@ import type { Refusal } from "./drafts";
 
 export const MOST_PHOTOS = 10;
 const LARGEST = 10 * 1024 * 1024;
+const LONGEST = 1600;
 const no = (error: Refusal["error"]): Refusal => ({ ok: false, error });
 
 /**
  * Draws the picture again as a new JPEG. This proves that it is a picture, makes it
  * smaller, and leaves behind hidden details such as the place where it was taken.
  */
-async function redraw(file: File): Promise<Buffer | null> {
+async function redraw(file: File, longest: number): Promise<Buffer | null> {
   try {
     return await sharp(await file.arrayBuffer(), { limitInputPixels: 60_000_000, failOn: "error" })
-      .rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer();
+      .rotate().resize({ width: longest, height: longest, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer();
   } catch {
     return null;
   }
 }
 
-export async function addPhoto(me: Acting, challanId: string, file: unknown): Promise<{ ok: true } | Refusal> {
+/** Stores the picture, then does the work. If the work is refused or fails, the file is removed again. */
+export async function withPicture(
+  me: Acting, file: unknown, longest: number, work: (picture: { storageKey: string; mimeType: string; sizeBytes: number }) => Promise<{ ok: true } | Refusal>,
+): Promise<{ ok: true } | Refusal> {
   if (!(file instanceof File) || file.size === 0) return no("photoMissing");
   if (file.size > LARGEST) return no("photoTooBig");
-  const picture = await redraw(file);
+  const picture = await redraw(file, longest);
   if (!picture) return no("photoWrong");
   const storageKey = await storeFile(me.companyId, picture);
   let saved = false;
   try {
-    const result = await inCompany(me.actor, async (tx): Promise<{ ok: true } | Refusal> => {
-      const challan = await tx.challan.findUnique({ where: { id: challanId }, select: { number: true, jobWorker: { select: { name: true } }, _count: { select: { attachments: true } } } });
-      if (!challan) return no("notFound");
-      if (challan._count.attachments >= MOST_PHOTOS) return no("tooManyPhotos");
-      await tx.attachment.create({
-        data: { companyId: me.companyId, challanId, storageKey, mimeType: "image/jpeg", sizeBytes: picture.length, createdBy: me.membershipId }, select: { id: true },
-      });
-      await log(tx, me, { action: "photo.add", entityType: "challan", entityId: challanId, after: { name: challan.jobWorker.name, number: challan.number } });
-      return { ok: true };
-    });
+    const result = await work({ storageKey, mimeType: "image/jpeg", sizeBytes: picture.length });
     saved = result.ok;
     return result;
   } finally {
     if (!saved) await dropFile(storageKey);
   }
+}
+
+export async function addPhoto(me: Acting, challanId: string, file: unknown): Promise<{ ok: true } | Refusal> {
+  return withPicture(me, file, LONGEST, (picture) => inCompany(me.actor, async (tx): Promise<{ ok: true } | Refusal> => {
+    const challan = await tx.challan.findUnique({
+      where: { id: challanId }, select: { number: true, jobWorker: { select: { name: true } }, _count: { select: { attachments: { where: { kind: "PHOTO" } } } } },
+    });
+    if (!challan) return no("notFound");
+    if (challan._count.attachments >= MOST_PHOTOS) return no("tooManyPhotos");
+    await tx.attachment.create({ data: { ...picture, companyId: me.companyId, challanId, createdBy: me.membershipId }, select: { id: true } });
+    await log(tx, me, { action: "photo.add", entityType: "challan", entityId: challanId, after: { name: challan.jobWorker.name, number: challan.number } });
+    return { ok: true };
+  }));
 }
 
 /** Only while the challan is a draft. The database refuses it later. */

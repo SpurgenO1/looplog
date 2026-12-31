@@ -47,6 +47,7 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
   const changes = ({ before, after }: Activity) =>
     FIELDS.filter((field) => field in after && field in before && before[field] !== after[field])
       .map((field) => `${t(`activity.field.${field}`)}: ${show(field, before[field])} → ${show(field, after[field])}`)
+      .concat(Array.isArray(after.differences) ? after.differences.map(String) : [])
       .concat(after.reason ? `${t("activity.field.reason")}: ${text(after.reason)}` : []);
 
   return (
