@@ -1,9 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { adminQuery } from "../database/helpers";
 
 /** After all browser tests: the server's output must not contain any password or code that they used. */
 export default async function teardown() {
   await adminQuery("DROP DATABASE IF EXISTS looplog_e2e WITH (FORCE)");
+  rmSync(".local/e2e-photos", { recursive: true, force: true });
   const secrets = [...new Set(readFileSync(".local/e2e-secrets.txt", "utf8").split("\n").filter(Boolean))];
   const output = readFileSync(".local/e2e-server.log", "utf8");
   if (!output.includes("Ready")) throw new Error("The server log is empty, so it could not be checked.");

@@ -5,6 +5,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Development mode prints what is sent to the server, which would include passwords and invite codes.
   logging: { serverFunctions: false },
+  // Photos: 10 MB, and a little for the rest of the form.
+  experimental: { serverActions: { bodySizeLimit: "11mb" } },
   headers: async () => [
     {
       source: "/:path*",

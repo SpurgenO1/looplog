@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useTransition } from "react";
 import type { FormAction } from "@/lib/form-state";
 import { PRIMARY } from "./looks";
 
@@ -14,10 +14,14 @@ export function Problem({ children }: { children: React.ReactNode }) {
  * What was typed stays in place after an error. With "clear" the fields are
  * emptied after saving, ready for the next one.
  */
-export function ActionForm({ action, submit, look = PRIMARY, clear = false, children }: {
-  action: FormAction; submit: string; look?: string; clear?: boolean; children?: React.ReactNode;
+export function ActionForm({ action, submit, look = PRIMARY, clear = false, prepare, children }: {
+  action: FormAction; submit: string; look?: string; clear?: boolean;
+  /** Changes what is sent, for example to make a photo smaller. */
+  prepare?: (typed: FormData) => Promise<FormData>;
+  children?: React.ReactNode;
 }) {
   const [state, send, busy] = useActionState(action, undefined);
+  const [preparing, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (clear && state?.done) form.current?.reset();
@@ -30,15 +34,18 @@ export function ActionForm({ action, submit, look = PRIMARY, clear = false, chil
       onSubmit={(event) => {
         event.preventDefault();
         const typed = new FormData(event.currentTarget);
-        startTransition(() => send(typed));
+        startTransition(async () => {
+          const ready = prepare ? await prepare(typed) : typed;
+          startTransition(() => send(ready));
+        });
       }}
       noValidate
       className="grid gap-4"
     >
       {children}
-      {state?.error && <Problem>{t(`errors.${state.error}`)}</Problem>}
+      {state?.error && <Problem>{state.line && `${t("list.line", { line: state.line })} `}{t(`errors.${state.error}`)}</Problem>}
       {state?.done && <p role="status" className="rounded-md bg-copy-yellow px-4 py-3">{t(`done.${state.done}`)}</p>}
-      <button disabled={busy} className={look}>{submit}</button>
+      <button disabled={busy || preparing} className={look}>{submit}</button>
     </form>
   );
 }

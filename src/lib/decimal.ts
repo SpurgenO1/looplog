@@ -32,3 +32,6 @@ export function formatQuantity(value: Decimal.Value, decimals: number): string {
   const text = new Decimal(value).toFixed(decimals) as `${number}`;
   return new Intl.NumberFormat("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(text);
 }
+
+/** The same without zeros at the end: 96.500 is shown as 96.5. */
+export const showQuantity = (value: Decimal.Value) => formatQuantity(value, new Decimal(value).decimalPlaces());

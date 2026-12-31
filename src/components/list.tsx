@@ -7,8 +7,8 @@ export const pageNumber = (typed: string | string[] | undefined) => Math.min(Mat
 
 const LINK = "flex min-h-11 items-center underline underline-offset-4";
 
-export function Pager({ page, more, labels, search = "" }: { page: number; more: boolean; labels: [string, string]; search?: string }) {
-  const to = (number: number) => `?${new URLSearchParams({ ...(search && { q: search }), page: String(number) })}`;
+export function Pager({ page, more, labels, search = "", also }: { page: number; more: boolean; labels: [string, string]; search?: string; also?: Record<string, string> }) {
+  const to = (number: number) => `?${new URLSearchParams({ ...also, ...(search && { q: search }), page: String(number) })}`;
   if (page === 1 && !more) return null;
   return (
     <div className="mt-4 flex justify-between">
@@ -19,12 +19,14 @@ export function Pager({ page, more, labels, search = "" }: { page: number; more:
 }
 
 /** A plain form that puts the words in the address, so the list can be reloaded or shared. */
-export function SearchForm({ search }: { search: string }) {
+export function SearchForm({ search, words, children }: { search: string; words?: string; children?: React.ReactNode }) {
   const t = useTranslations("list");
+  const label = words ?? t("search");
   return (
     <form role="search" className="mt-4 flex gap-2">
+      {children}
       <input
-        key={search} type="search" name="q" defaultValue={search} aria-label={t("search")} placeholder={t("search")}
+        key={search} type="search" name="q" defaultValue={search} aria-label={label} placeholder={label}
         className="min-h-12 min-w-0 flex-1 rounded-md border border-ink-soft bg-paper px-3 text-lg placeholder:text-base"
       />
       <button className={SECONDARY}>{t("find")}</button>

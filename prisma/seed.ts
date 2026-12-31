@@ -4,8 +4,12 @@ import { appendFileSync, existsSync } from "node:fs";
 import type { Role } from "../src/generated/prisma/enums";
 import { inCompany, type Tx } from "../src/lib/db";
 import { showPhone } from "../src/lib/phone";
+import { readDay, today } from "../src/lib/dates";
 import { createNewLink } from "../src/modules/auth/invites";
 import { hashPassword, randomPassword } from "../src/modules/auth/password";
+import { saveDraft } from "../src/modules/challan/drafts";
+import { issueChallan } from "../src/modules/challan/issue";
+import { fingerprint, readChallan } from "../src/modules/challan/read";
 import { DEADLINES_FROM, FIRST_DEADLINES } from "../src/modules/company";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -107,6 +111,33 @@ async function fillLists({ base, name, workers }: Sample) {
   });
 }
 
+/** One issued challan and one draft, made by the same code as the screens. Added once. */
+async function addChallans({ base, name, workers }: Sample) {
+  const me = { companyId: id(base), membershipId: id(base + 2), actor: { companyId: id(base), userId: id(base + 1) } };
+  const challanDate = readDay(today(new Date(Date.now() - 10 * 24 * 60 * 60 * 1000)))!;
+  const samples = [
+    { worker: 0, issue: true, lines: [{ itemId: id(base + 30), processId: id(base + 20), quantity: "100", taxableValue: "7500" }] },
+    { worker: workers.length - 1, issue: false, lines: [{ itemId: id(base + 31), processId: id(base + 21), quantity: "480", taxableValue: null }] },
+  ];
+  for (const [i, { worker, issue, lines }] of samples.entries()) {
+    const requestId = id(base + 60 + i);
+    if (await inCompany(me.actor, (tx) => tx.challan.count({ where: { clientRequestId: requestId } }))) continue;
+    // A sample that you deleted or switched off stays that way.
+    if (await inCompany(me.actor, (tx) => tx.auditEvent.count({ where: { entityType: "sample_challan", entityId: requestId } }))) continue;
+    const saved = await saveDraft(me, { requestId }, {
+      jobWorkerId: id(base + 40 + worker), challanDate, expectedReturnDate: null, source: "STORE", vehicleNumber: "TN 00 AA 0000", notes: "Sample data, not a real challan", lines,
+    });
+    if (!saved.ok) throw new Error(saved.error);
+    await inCompany(me.actor, (tx) => tx.auditEvent.create({ data: { companyId: me.companyId, actorId: me.membershipId, action: "sample.create", entityType: "sample_challan", entityId: requestId } }));
+    const draft = issue ? await readChallan(me, saved.id) : null;
+    if (draft) {
+      const issued = await issueChallan(me, saved.id, fingerprint(draft));
+      if (!issued.ok) console.log(`${name}: the sample challan stays a draft (${issued.error})`);
+    }
+    console.log(`${name}: sample ${issue ? "challan" : "draft"} added`);
+  }
+}
+
 type Login = { company: number; user: number; member: number; role: Role; name: string; phone: string; jobWorker?: number };
 const LOGINS: Login[] = [
   { company: 1000, user: 1001, member: 1002, role: "OWNER", name: "Sample Owner One", phone: "+910000000001" },
@@ -132,6 +163,7 @@ for (const sample of SAMPLES) {
   console.log(`${sample.name}: ${(await addCompany(sample)) ? "added" : "already there"}`);
 }
 for (const sample of SAMPLES) await fillLists(sample);
+for (const sample of SAMPLES) await addChallans(sample);
 const passwordHash = await hashPassword(samplePassword);
 for (const login of LOGINS) await restoreLogin(login, passwordHash);
 

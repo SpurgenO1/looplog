@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -104,7 +104,30 @@ Required test: send 100 kg; receive 96 kg good, 1 kg scrap returned, 3 kg scrap 
 
 A new company starts with PCS, KG, MTR, LTR and SET.
 
-For module 3: items can be renamed, so an issued challan must keep the item names, units and HSN codes as they were printed.
+### Outward challans (module 3)
+
+| Rule | How it is kept |
+|---|---|
+| A draft moves nothing. Issuing gives the number and moves the stock | One transaction. The database refuses an issued challan that has a line without a movement |
+| Numbers have no gaps and are never used twice | Counted per company and financial year under a row lock. A cancelled challan keeps its number |
+| A challan is issued only as it was seen on the screen | The page sends a fingerprint of what it showed. If someone changed the draft meanwhile, the person is told to look again |
+| Pressing twice does it once | Saving a draft carries a request number. Issuing or cancelling a second time does nothing |
+| An issued challan cannot be edited | Database trigger. Names, addresses, GSTIN, units and HSN codes are copied when it is issued, so a later change to the lists does not change the paper. Only the expected date can change, and that is logged |
+| A wrong quantity is corrected, with a reason | The ledger gets a new row with the right quantity and a row that reverses the old one. The paper quantity stays, and a new print shows both |
+| A correction cannot go below what already came back | CHECK on the balance |
+| A challan date is today or earlier | Checked on issue. The date in India counts |
+| A job worker sees only their own issued challans | Row security, also for the PDF, the photos and the QR address |
+| Photos are private | Kept outside the public folder and given out only after the login check. Every photo is drawn again as a JPEG of at most 1600 px, which removes the place where it was taken. At most 10 MB each and 10 per challan |
+| A photo can be removed only from a draft | Database trigger |
+| The QR code proves nothing alone | It holds only an address with a random code. Opening it needs a login and changes nothing |
+
+The paper has the details listed in [Rule 55 of the CGST Rules](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule55_v1.00.html), in three marked copies. The app warns when the address, HSN code or taxable value is missing, but still lets the person issue it. It has no tax columns. Confirm GST treatment with your accountant.
+
+Left for later modules:
+
+- Module 4: confirming on the QR page. A person who scans before logging in lands on Home after login; they should land on the challan.
+- Module 9: goods that were already with job workers before the company started using LOOPLOG. They come in through the Excel import, not through a new challan.
+- Module 10: a backup must hold the database and the photo folder together.
 
 For module 5: each job worker gets a usual choice for scrap (returned or kept).
 
@@ -138,7 +161,7 @@ For module 5: each job worker gets a usual choice for scrap (returned or kept).
 | 6 | Job worker home: my pending goods | `/my` | Job worker |
 | 7 | Challan list and filters | `/challans` | All (own for job worker) |
 | 8 | New or draft challan | `/challans/new`, `/challans/[id]/edit` | Owner, store |
-| 9 | Challan detail: balance, dispute, signed photo, history, PDF, correction | `/challans/[id]` | All (own for job worker) |
+| 9 | Challan detail: balance, dispute, signed photo, history, PDF, correction | `/challans/[id]`, `/challans/[id]/pdf`, `/photos/[id]` | All (own for job worker) |
 | 10 | QR page: confirm quantity received, after login | `/q/[token]` | Job worker (staff see detail) |
 | 11 | Inward list | `/receipts` | Owner, store, accountant |
 | 12 | New inward entry: item, unit, conversion or weight, live equivalent | `/receipts/new` | Owner, store |
@@ -171,8 +194,8 @@ looplog/
       (auth)/               login, invite, setup, choose-company
       (app)/                dashboard, challans, receipts, matching, alerts,
                             masters, import, reports, settings, my
-      q/[token]/            QR page
-      api/                  PDF, photo and Excel downloads
+                            also q/[token] (QR address), photos and the challan PDF
+      api/                  health check, Excel downloads
     modules/                business logic, one folder per area
       auth/  company/  masters/  challan/  receipt/  ledger/
       deadline/  dashboard/  reminder/  excel/  research/  audit/
@@ -233,7 +256,7 @@ interface Matcher {
 | Rejected goods | Count as returned. Sending them for rework needs a new challan |
 | Unused material returned | Entered as good, as the same item that was sent |
 | WhatsApp | Logged as "opened", because WhatsApp does not tell us whether it was sent |
-| PDF | Made by headless Chromium, which draws Tamil letters correctly |
+| PDF | Made by Chrome without a window, which draws Tamil letters correctly. One at a time, about a second each |
 | Prisma | 7.10.1, not the new 8.x |
 
 ## 7. Build plan
@@ -263,7 +286,8 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | Excess return | Module 6 | Module 7 | Module 7 |
 | Scrap | Module 6 | Module 5 | - |
 | Missing challan number | Module 6 | Module 7 | Module 7 |
-| Two users saving at once | - | Module 7 | - |
+| Two users saving at once | - | Module 3 (issue, correction), module 7 | - |
+| Challan from draft to PDF, correction, cancelling, photos | - | Module 3 | Module 3 |
 | One company opening another's data | - | Every module | Module 1 onward |
 | 100 kg rod, 480 pieces and 4 kg scrap | Module 6 | Module 0 | Module 7 |
 | Scrap kept by the job worker | Module 6 | Module 5 | Module 7 |
@@ -291,6 +315,9 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 - A phone number is not checked by SMS. Anyone who may open `/setup` can register any number, so an existing password is always asked before an account joins another company.
 - The limit per network address relies on the proxy in front of the app to report the address. In production, use a proxy that sets `X-Forwarded-For`, and HTTPS.
 
+- The PDF needs Chrome and a Tamil font on the computer that runs the app. Windows has both once Chrome is installed. A Linux server needs Chromium (`CHROME_PATH`) and the Noto Sans Tamil font, or Tamil prints as empty boxes. A unit test checks that a Tamil font is inside the PDF.
+- The QR code holds the address the app had when the PDF was opened. Set `APP_URL` before printing real challans, or a phone cannot open `localhost`.
+- Prisma 7.10.1 reads related tables at the same moment inside one transaction, and `pg` prints a deprecation warning about it. It works with `pg` 8. Do not move to `pg` 9 before Prisma supports it.
 - Prisma 7.10.1 `migrate diff` prints nothing and reports success if the config has no database URL. Always check that its output is not empty.
 - Row security also applies to the table owner. A later migration that changes existing rows must lift `FORCE ROW LEVEL SECURITY` for that step and put it back, or it silently finds no rows.
 - WhatsApp opens links to build a preview. An invite must be used only when a person presses the button, never when the page is opened.

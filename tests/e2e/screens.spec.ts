@@ -1,6 +1,6 @@
 // Every screen in both languages: fits a small phone, and has no text in the wrong language.
 import { expect, test, type Page } from "@playwright/test";
-import { accept, addItem, addRule, invite, join, newPage, startCompany } from "./helpers";
+import { accept, addItem, addRule, draftChallan, invite, issueChallan, join, makeLists, newPage, startCompany } from "./helpers";
 
 async function check(page: Page, language: "en" | "ta", name: string, project: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
@@ -17,9 +17,9 @@ async function check(page: Page, language: "en" | "ta", name: string, project: s
   } else {
     // Names that stay in English letters: the app, sample people and firms, phone makes, and GSTIN,
     // HSN, job worker codes such as JW1, and the units, which were named in English when this company was made.
-    const names = /LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|Chrome|Android|Windows|Linux|Mac/g;
+    const names = /LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\/\d\d-\d\d\/\d{4}|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|Chrome|Android|Windows|Linux|Mac/g;
     // The log keeps the main name of a record, also on a Tamil screen. The other screens must show the Tamil name.
-    const logged = name === "activity-lists" ? /Pin 10|Rod 10|Plating/g : "";
+    const logged = /^activity-lists|-history$/.test(name) ? /Pin 10|Rod 10|Plating|Typed wrong/g : "";
     expect(text.replace(names, "").replace(logged, "").match(/[A-Za-z]{2,}/g) ?? [], name).toEqual([]);
   }
 }
@@ -123,6 +123,48 @@ for (const language of ["en", "ta"] as const) {
     await look(page, "activity-lists", "/settings/activity");
     await look(accountant, "accountant-home", "/");
     await look(accountant, "accountant-item", rod);
+  });
+}
+
+for (const language of ["en", "ta"] as const) {
+  test(`every challan screen (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: worker } = await join(browser, page, "Job worker", "Murugan");
+    const speak = (one: Page, to: string) => one.context().addCookies([{ name: "lang", value: to, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path: string) => {
+      await one.goto(path);
+      for (const summary of await one.locator("summary").all()) await summary.click();
+      await check(one, language, name, project);
+    };
+    await speak(page, language);
+    await look(page, "challans-empty", "/challans");
+    await look(page, "challan-new-no-lists", "/challans/new");
+    await speak(page, "en");
+    await makeLists(page);
+    const sent = await draftChallan(page, "Murugan Works");
+    await issueChallan(page);
+    await page.getByText("Correct the quantity").click();
+    await page.getByLabel("Right quantity in KG").fill("96.5");
+    await page.locator("ol details").getByLabel("Reason").fill("Typed wrong");
+    await page.getByRole("button", { name: "Save the correction" }).click();
+    await expect(page.getByText("The paper says 100 KG.")).toBeVisible();
+    const open = await draftChallan(page, "Murugan Works", "7");
+
+    await speak(page, language);
+    await speak(worker, language);
+    await look(page, "challans", "/challans");
+    await look(page, "challans-drafts", "/challans?status=DRAFT");
+    await look(page, "challan-history", sent);
+    await look(page, "challan-draft-history", open);
+    await look(page, "challan-edit", `${open}/edit`);
+    await page.goto("/challans/new");
+    await page.locator("main form button[type=button]").click();
+    await page.locator("main form button").last().click();
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+    await check(page, language, "challan-new", project);
+    await look(worker, "worker-challans", "/challans");
+    await look(worker, "worker-challan", sent);
   });
 }
 

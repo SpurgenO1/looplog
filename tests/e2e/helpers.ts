@@ -110,6 +110,40 @@ export async function addRule(page: Page, comesBack: string, received: string, s
   await form.getByRole("button", { name: "Save rule" }).click();
 }
 
+/** What a challan needs: a rod in KG, a pin in PCS, one process and one job worker. The language must be English. */
+export async function makeLists(page: Page, firm?: string) {
+  await addItem(page, "Rod 10", "KG", "கம்பி 10");
+  await addItem(page, "Pin 10", "PCS", "பின் 10");
+  await page.goto("/masters/processes");
+  await page.getByLabel("Name, such as").fill("Plating");
+  await page.getByLabel("Name in Tamil").fill("முலாம்");
+  await page.getByRole("button", { name: "Add a process" }).click();
+  await expect(page.locator("main li")).toHaveCount(1);
+  if (!firm) return;
+  await page.goto("/masters/job-workers/new");
+  await page.getByLabel("Name of the firm").fill(firm);
+  await page.getByRole("button", { name: "Save job worker" }).click();
+  await expect(page).toHaveURL("/masters/job-workers");
+}
+
+/** Saves a draft of 100 KG rod and gives its address. */
+export async function draftChallan(page: Page, firm: string, quantity = "100") {
+  await page.goto("/challans/new");
+  await page.getByLabel("Job worker").selectOption({ label: firm });
+  await page.getByLabel("What are you sending?").selectOption({ label: "Rod 10 (I1)" });
+  await page.getByLabel("Quantity in KG").fill(quantity);
+  await page.getByLabel("Work to be done").selectOption({ label: "Plating" });
+  await page.getByRole("button", { name: "Save and check" }).click();
+  await expect(page.getByRole("heading", { name: `Draft for ${firm}` })).toBeVisible();
+  return new URL(page.url()).pathname;
+}
+
+export async function issueChallan(page: Page) {
+  await page.getByRole("button", { name: "Issue the challan" }).click();
+  await expect(page.getByRole("heading", { name: /^JW\/\d\d-\d\d\/\d{4}$/ })).toBeVisible();
+  return (await page.getByRole("heading", { level: 1 }).innerText()).trim();
+}
+
 /**
  * What the browser sends to the server when something is pressed, stopped before it arrives,
  * so that a test can send the same thing from another login.

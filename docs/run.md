@@ -4,7 +4,7 @@
 
 - Node.js 24.11 or newer
 - PostgreSQL 18 or newer, installed. It does not have to be running
-- Google Chrome, for the browser tests only
+- Google Chrome. The app uses it to make the challan PDF, and the browser tests use it too. If it is not in the usual place, set `CHROME_PATH` in `.env`
 
 ## First time
 
@@ -21,7 +21,7 @@ Open http://localhost:3000. Check the database at http://localhost:3000/api/heal
 
 To try it on a phone on the same Wi-Fi:
 
-1. In `.env`, add `APP_URL="http://<this computer's IP address>:3000"`, so invite links open on the phone.
+1. In `.env`, add `APP_URL="http://<this computer's IP address>:3000"`, so invite links and QR codes open on the phone.
 2. Stop `npm run dev`. Run `npm run build`, then `npm start`. Development mode does not serve other devices.
 3. Open that address on the phone.
 
@@ -33,7 +33,11 @@ npm run db:setup
 npm run db:seed
 ```
 
-`db:setup` keeps your data and only adds what is new.
+`db:setup` keeps your data and only adds what is new. Stop `npm run dev` first and start it again afterwards.
+
+## Photos
+
+Challan photos are saved in the `storage` folder, which is not in git. To keep them somewhere else, set `STORAGE_DIR` in `.env`. Back up this folder together with the database.
 
 ## Every day
 
@@ -71,6 +75,8 @@ In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE
 | Job worker | 00000 00013, by the one-time link that `db:seed` prints | SAMPLE Kaveri Fasteners |
 | Owner | 00000 00002 | SAMPLE Vaigai Tools |
 
-Each sample company has four items (rod, pin, rod scrap and a cutting die), one rule (1 PCS of pin uses 0.2 KG of rod), two processes and one or two job workers.
+Each sample company has four items (rod, pin, rod scrap and a cutting die), one rule (1 PCS of pin uses 0.2 KG of rod), two processes, one or two job workers, one issued challan and one draft.
+
+The sample challans are added once. If you issue, cancel or delete them, they stay that way.
 
 Running it again puts these five logins back as they were (password, role, access) and prints a new job worker link. It refuses to run on a database that is not on this computer.

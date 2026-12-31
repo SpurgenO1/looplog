@@ -423,6 +423,15 @@ model Challan {
   createdBy          String         @map("created_by") @db.Uuid
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   issuedAt           DateTime?      @map("issued_at") @db.Timestamptz(3)
+  // Copied by the database on issue: both firms as printed on the paper.
+  fromName           String?        @map("from_name")
+  fromAddress        String?        @map("from_address")
+  fromStateCode      String?        @map("from_state_code") @db.VarChar(2)
+  fromGstin          String?        @map("from_gstin") @db.VarChar(15)
+  toName             String?        @map("to_name")
+  toAddress          String?        @map("to_address")
+  toStateCode        String?        @map("to_state_code") @db.VarChar(2)
+  toGstin            String?        @map("to_gstin") @db.VarChar(15)
 
   company       Company               @relation(fields: [companyId], references: [id], onDelete: Restrict)
   jobWorker     JobWorker             @relation(fields: [companyId, jobWorkerId], references: [companyId, id], onDelete: Restrict)
@@ -447,9 +456,16 @@ model ChallanLine {
   unitId       String     @default(dbgenerated()) @map("unit_id") @db.Uuid // the item's unit; fixed once used
   processId    String     @map("process_id") @db.Uuid
   quantity     Decimal    @db.Decimal(18, 3)
-  goodsClass   GoodsClass @map("goods_class") // copied from the item on issue
-  hsn          String?    @db.VarChar(8)
   taxableValue Decimal?   @map("taxable_value") @db.Decimal(18, 2) // printed only
+  // Copied by the database from the item, unit and process, last on issue.
+  goodsClass    GoodsClass @default(dbgenerated()) @map("goods_class")
+  hsn           String?    @db.VarChar(8)
+  itemCode      String     @default(dbgenerated()) @map("item_code")
+  itemName      String     @default(dbgenerated()) @map("item_name")
+  itemNameTa    String?    @map("item_name_ta")
+  unitCode      String     @default(dbgenerated()) @map("unit_code")
+  processName   String     @default(dbgenerated()) @map("process_name")
+  processNameTa String?    @map("process_name_ta")
 
   challan       Challan                   @relation(fields: [companyId, challanId], references: [companyId, id], onDelete: Restrict)
   item          Item                      @relation(fields: [companyId, itemId], references: [companyId, id], onDelete: Restrict)

@@ -10,13 +10,15 @@ export const ACTIONS = [
   "item.create", "item.update", "conversion.create", "conversion.update",
   "unit.create", "unit.update", "process.create", "process.update",
   "job_worker.create", "job_worker.update",
+  "challan.create", "challan.update", "challan.delete", "challan.issue", "challan.correct", "challan.cancel", "challan.date",
+  "photo.add", "photo.remove",
   "sample.create",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
 type Entry = {
   action: Action;
-  entityType: "company" | "membership" | "invite" | "session_access" | "item" | "item_conversion" | "unit" | "process" | "job_worker";
+  entityType: "company" | "membership" | "invite" | "session_access" | "item" | "item_conversion" | "unit" | "process" | "job_worker" | "challan";
   entityId: string;
   before?: Prisma.InputJsonObject;
   /** Never put a password or a code here. The database refuses details with such names. */
@@ -40,9 +42,10 @@ export type Activity = {
   after: Record<string, unknown>;
 };
 
-/** Newest first. One extra row is read to know if there are older ones. */
-export async function readLog(tx: Tx, page: number): Promise<{ rows: Activity[]; more: boolean }> {
+/** Newest first, for the whole company or for one record. One extra row is read to know if there are older ones. */
+export async function readLog(tx: Tx, page: number, entityId?: string): Promise<{ rows: Activity[]; more: boolean }> {
   const events = await tx.auditEvent.findMany({
+    where: entityId ? { entityId } : {},
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE + 1,

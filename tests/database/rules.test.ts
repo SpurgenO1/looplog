@@ -29,7 +29,7 @@ async function checksOf(file: string) {
   await client.query(readSql(file));
   return { checks: await readChecks(client), written: readSql(file).match(/^SELECT must(_fail)?\(/gm)?.length };
 }
-const later = await Promise.all([1, 2].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
+const later = await Promise.all([1, 2, 3].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
 
 function report(checks: Check[]) {
   test.each(checks)("$label", ({ ok, detail }) => {
