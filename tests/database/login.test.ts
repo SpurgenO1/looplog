@@ -1,7 +1,7 @@
 // Login, passwords, people and the activity log, through the same code the screens use.
 import { describe, expect, test } from "vitest";
 import {
-  PASSWORD, accept, account, admin, audit, company, invite, invites, join, lib, me, newCompany, newPhone, newestCode, people, secrets, sessions, signIn, stateOf, worker, testNothingSecretIsStored,
+  PASSWORD, accept, account, admin, audit, company, invite, invites, join, lib, me, newCompany, newPhone, newestCode, people, secrets, sessions, signIn, stateOf, worker, testNothingSecretIsStored, UNIT_NAMES,
 } from "./login-setup";
 
 describe("company set-up", () => {
@@ -14,7 +14,7 @@ describe("company set-up", () => {
   test("a phone number that is already used cannot be taken over", async () => {
     const { phone } = await newCompany();
     const again = await company.createCompany(
-      { name: "Copy", address: "x", stateCode: "33", gstin: null }, { name: "Thief", phone, password: "another pass 77", language: "en" }, null,
+      { name: "Copy", address: "x", stateCode: "33", gstin: null }, { name: "Thief", phone, password: "another pass 77", language: "en" }, null, UNIT_NAMES,
     );
     expect(again).toEqual({ ok: false, error: "phoneTaken" });
     expect(await signIn(phone, "another pass 77")).toMatchObject({ ok: false });
@@ -80,7 +80,7 @@ describe("passwords", () => {
 
   test("a second company for a signed-in owner opens on the same phone", async () => {
     const { owner, code } = await newCompany("One");
-    expect(await company.createCompany({ name: "Two", address: "x", stateCode: "33", gstin: null }, owner, null)).toMatchObject({ ok: true });
+    expect(await company.createCompany({ name: "Two", address: "x", stateCode: "33", gstin: null }, owner, null, UNIT_NAMES)).toMatchObject({ ok: true });
     expect(await me(code)).toMatchObject({ companyName: "Two", companies: [{ companyName: "One" }, { companyName: "Two" }] });
   });
 });
@@ -158,7 +158,7 @@ describe("activity log", () => {
     const { rows } = await lib.inCompany(owner.actor, (tx) => audit.readLog(tx, 1));
     expect(rows.map((row) => [row.who, row.action])).toEqual([
       ["Owner", "member.remove"], ["Owner", "company.update"], ["Store Person", "login.invite"],
-      ["Owner", "invite.create"], ["Owner", "login.password"], ["Owner", "company.create"],
+      ["Owner", "invite.create"], ["Owner", "login.password"], ...Array(5).fill(["Owner", "unit.create"]), ["Owner", "company.create"],
     ]);
     expect(rows[1]).toMatchObject({ before: { name: "Test Fasteners" }, after: { name: "New Name" } });
   });

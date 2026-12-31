@@ -7,6 +7,7 @@ import { isGstin, isStateCode } from "@/lib/gstin";
 import { log } from "@/modules/audit";
 import { hashPassword } from "@/modules/auth/password";
 import { giveAccess, openSession, type SignedIn } from "@/modules/auth/session";
+import { addCommonUnits, type CommonUnit } from "@/modules/masters/units";
 
 export type CompanyDetails = { name: string; address: string; stateCode: string; gstin: string | null };
 export type CompanyProblem = "companyNameMissing" | "addressMissing" | "stateMissing" | "gstinWrong" | "gstinState";
@@ -37,8 +38,10 @@ export const DEADLINES_FROM = new Date("2017-07-01"); // the day GST started
 export type NewOwner = { name: string; phone: string; password: string; language: Language };
 type Created = { ok: true; /** A new login code; none if the owner was already signed in. */ code?: string } | { ok: false; error: "phoneTaken" };
 
-/** Adds the company and its first owner together, and signs the owner in. */
-export async function createCompany(details: CompanyDetails, owner: SignedIn | NewOwner, device: string | null): Promise<Created> {
+/** Adds the company, its first owner and the common units together, and signs the owner in. */
+export async function createCompany(
+  details: CompanyDetails, owner: SignedIn | NewOwner, device: string | null, unitNames: Record<CommonUnit, string>,
+): Promise<Created> {
   const companyId = randomUUID();
   const isNew = "password" in owner;
   const userId = isNew ? randomUUID() : owner.user.id;
@@ -52,6 +55,7 @@ export async function createCompany(details: CompanyDetails, owner: SignedIn | N
         data: FIRST_DEADLINES.map((rule) => ({ ...rule, companyId, effectiveFrom: DEADLINES_FROM, createdBy: member.id })),
       });
       await log(tx, { companyId, membershipId: member.id }, { action: "company.create", entityType: "company", entityId: companyId, after: { ...details } });
+      await addCommonUnits(tx, { companyId, membershipId: member.id }, unitNames);
       const session = isNew ? await openSession(tx, userId) : { id: owner.sessionId, code: undefined };
       await tx.session.updateMany({ where: { id: session.id }, data: { activeMembershipId: member.id } });
       await giveAccess(tx, session.id, member, device, "login.password");

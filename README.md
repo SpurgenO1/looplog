@@ -4,7 +4,12 @@ What went out, who has it, and what has not come back.
 
 A phone-friendly web app for small Indian manufacturers that send goods for job work. English and Tamil.
 
-**Status:** modules 0 and 1 are done: login, companies, roles, one-time invites and the activity log. There is no challan screen yet.
+**Status:** modules 0 to 2 are built:
+
+- login, companies, roles, one-time invites and the activity log;
+- items, units, processes, job workers, and the rules for what comes back (480 pins use up 96 kg of rod).
+
+There is no challan screen yet.
 
 - [How to run it](docs/run.md)
 - [Phase 1 plan](docs/plan.md)

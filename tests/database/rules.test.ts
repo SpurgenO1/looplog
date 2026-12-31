@@ -20,13 +20,16 @@ const second = await db.connect("DATABASE_ADMIN_URL");
 await second.query(readSql("tests/database/sql/extension1-design.sql"));
 const crates = (await readChecks(second)).slice(phase1.length);
 
-// Module 1 rules, in a database of their own.
-const loginDb = await createTestDatabase();
-afterAll(() => loginDb.drop());
-const login = await loginDb.connect("DATABASE_ADMIN_URL");
-await login.query(readSql("tests/database/sql/helpers.sql"));
-await login.query(readSql("tests/database/sql/module1.sql"));
-const module1 = await readChecks(login);
+// The rules of each later module, in a database of their own.
+async function checksOf(file: string) {
+  const own = await createTestDatabase();
+  afterAll(() => own.drop());
+  const client = await own.connect("DATABASE_ADMIN_URL");
+  await client.query(readSql("tests/database/sql/helpers.sql"));
+  await client.query(readSql(file));
+  return { checks: await readChecks(client), written: readSql(file).match(/^SELECT must(_fail)?\(/gm)?.length };
+}
+const later = await Promise.all([1, 2].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
 
 function report(checks: Check[]) {
   test.each(checks)("$label", ({ ok, detail }) => {
@@ -39,10 +42,9 @@ describe("Phase 1 rules", () => {
   report(phase1);
 });
 
-describe("Module 1 rules", () => {
-  const written = readSql("tests/database/sql/module1.sql").match(/^SELECT must(_fail)?\(/gm);
-  test("every check in the file ran", () => expect(module1).toHaveLength(written?.length ?? 0));
-  report(module1);
+describe.each(later)("Module $module rules", ({ checks, written }) => {
+  test("every check in the file ran", () => expect(checks).toHaveLength(written ?? 0));
+  report(checks);
 });
 
 describe("Crate design on the Phase 1 ledger", () => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { EVERYONE, requireMember } from "@/modules/auth/current";
+import { EVERYONE, READERS, requireMember } from "@/modules/auth/current";
 
 /** Shows the company and menu. The page inside makes its own check; this one is not enough alone. */
 export default async function MemberLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +13,12 @@ export default async function MemberLayout({ children }: { children: React.React
         <p className="font-semibold">{me.companyName}</p>
         <nav aria-label={t("nav.label")} className="-mx-3 flex flex-wrap items-center">
           <Link href="/" className={link}>{t("nav.home")}</Link>
+          {READERS.some((role) => role === me.role) && (
+            <>
+              <Link href="/masters/items" className={link}>{t("home.items")}</Link>
+              <Link href="/masters/job-workers" className={link}>{t("home.jobWorkers")}</Link>
+            </>
+          )}
           <Link href="/account" className={link}>{t("nav.account")}</Link>
         </nav>
       </div>

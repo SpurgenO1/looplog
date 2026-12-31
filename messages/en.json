@@ -68,6 +68,16 @@
     "companyHelp": "Name, address, state and GSTIN",
     "activity": "Activity log",
     "activityHelp": "Who did what, and when",
+    "lists": "Lists",
+    "items": "Items",
+    "itemsHelp": "What you send, and what comes back",
+    "jobWorkers": "Job workers",
+    "jobWorkersHelp": "The firms that do your job work",
+    "units": "Units",
+    "unitsHelp": "Pieces, kilograms, metres",
+    "processes": "Processes",
+    "processesHelp": "Plating, cutting, turning",
+    "settings": "Company",
     "soon": "Challans and stock are not ready yet. They come in the next modules."
   },
   "people": {
@@ -165,10 +175,145 @@
       "phone": {
         "end": "Logged out a phone of {name}: {device}"
       },
+      "item": {
+        "create": "Added the item {name} ({code}, {unit})",
+        "update": "Changed the item {name}"
+      },
+      "conversion": {
+        "create": "Set a conversion: 1 {unit} of {name} uses {factor} {sourceUnit} of {source}",
+        "update": "Changed a conversion: 1 {unit} of {name} uses {factor} {sourceUnit} of {source}"
+      },
+      "unit": {
+        "create": "Added the unit {code} ({name})",
+        "update": "Changed the unit {name}"
+      },
+      "process": {
+        "create": "Added the process {name}",
+        "update": "Changed the process {name}"
+      },
+      "job_worker": {
+        "create": "Added the job worker {name} ({code})",
+        "update": "Changed the job worker {name}"
+      },
       "sample": {
         "create": "Added sample data"
       }
+    },
+    "yes": "Yes",
+    "no": "No",
+    "field": {
+      "code": "Code",
+      "name": "Name",
+      "nameTa": "Name in Tamil",
+      "unit": "Unit",
+      "goodsClass": "Kind of goods",
+      "hsn": "HSN code",
+      "decimals": "Decimal places",
+      "phone": "Mobile number",
+      "address": "Address",
+      "stateCode": "State",
+      "gstin": "GSTIN",
+      "language": "Language",
+      "factor": "Used for one",
+      "reason": "Reason",
+      "isActive": "In use"
     }
+  },
+  "goods": {
+    "INPUT": "Material or parts",
+    "CAPITAL_GOODS": "Machine (capital goods)",
+    "EXEMPT_TOOLING": "Mould, die, jig, fixture or tool"
+  },
+  "list": {
+    "search": "Name or code",
+    "find": "Find",
+    "noMatch": "Nothing found. Try fewer letters.",
+    "previous": "Back",
+    "next": "More",
+    "change": "Change",
+    "save": "Save",
+    "code": "Code",
+    "codeHint": "Leave empty, and it is numbered for you.",
+    "nameTa": "Name in Tamil (if you want)",
+    "inUse": "In use",
+    "off": "Not in use"
+  },
+  "items": {
+    "title": "Items",
+    "add": "Add an item",
+    "saveNew": "Save item",
+    "empty": "No items yet. Add what you send out and what comes back.",
+    "name": "Name",
+    "unit": "Unit",
+    "chooseUnit": "Choose a unit",
+    "unitHint": "How you count this item on challans and in stock.",
+    "unitLocked": "This item is already used, so its unit cannot change. Add a new item for another unit.",
+    "goodsClass": "Kind of goods",
+    "goodsClassHint": "This decides the date by which it must come back.",
+    "hsn": "HSN code (if you want)",
+    "hsnHint": "4, 6 or 8 digits. It is only printed on challans.",
+    "unitsFirst": "Add the units you use first, such as PCS and KG.",
+    "toUnits": "Go to units"
+  },
+  "conversions": {
+    "title": "When something else comes back",
+    "help": "For example, you send rod in KG and get pins in PCS. Without a rule here, the return must be weighed.",
+    "empty": "No rules yet.",
+    "rule": "1 {unit} of {received} uses {factor} {sourceUnit} of {source}",
+    "add": "Add a rule",
+    "saveNew": "Save rule",
+    "item": "What comes back?",
+    "chooseItem": "Choose an item",
+    "sameItem": "Same item in another unit: {item}",
+    "otherUnit": "Counted in which unit?",
+    "chooseUnit": "Choose a unit",
+    "back": "How many {unit} of {item} come back?",
+    "sent": "How many {unit} of {item} does that use up?",
+    "example": "Example: 480 PCS come back and use up 96 KG. Then 1 PCS uses 0.2 KG.",
+    "reason": "Reason",
+    "reasonHint": "Needed for a change, and kept in the log. Old returns keep the old rule.",
+    "saveChange": "Save the new rule",
+    "history": "All versions"
+  },
+  "units": {
+    "title": "Units",
+    "empty": "No units yet.",
+    "addCommon": "Add PCS, KG, MTR, LTR and SET",
+    "add": "Add a unit",
+    "code": "Short name",
+    "codeHint": "Such as PCS or KG. It is printed on challans.",
+    "name": "Full name",
+    "decimals": "Decimal places",
+    "decimalsHint": "For pieces, whole numbers only. For kilograms, 3 places count each gram.",
+    "decimals0": "whole numbers only",
+    "decimals1": "1 decimal place",
+    "decimals2": "2 decimal places",
+    "decimals3": "3 decimal places",
+    "common": {
+      "PCS": "Pieces",
+      "KG": "Kilogram",
+      "MTR": "Metre",
+      "LTR": "Litre",
+      "SET": "Set"
+    }
+  },
+  "processes": {
+    "title": "Processes",
+    "empty": "No processes yet. Add the work that job workers do for you.",
+    "add": "Add a process",
+    "name": "Name, such as Zinc plating"
+  },
+  "jobWorkers": {
+    "title": "Job workers",
+    "add": "Add a job worker",
+    "saveNew": "Save job worker",
+    "empty": "No job workers yet.",
+    "name": "Name of the firm",
+    "phone": "Mobile number",
+    "phoneHint": "For WhatsApp reminders. You can add it later.",
+    "language": "Language for messages",
+    "languageHint": "Reminders are written in this language.",
+    "loginHelp": "The owner gives login links, on the page People and phones."
   },
   "done": {
     "saved": "Saved.",
@@ -190,6 +335,19 @@
     "stateMissing": "Choose the state.",
     "gstinWrong": "This GSTIN is not correct. Check each letter and number.",
     "gstinState": "The first two digits of the GSTIN do not match the state.",
+    "unitCodeMissing": "Enter the short name of the unit.",
+    "decimalsWrong": "Choose 0 to 3 decimal places.",
+    "unitUsed": "This unit is already used, so its short name cannot change and its decimal places cannot be fewer.",
+    "codeTaken": "This code is already used. Choose another one.",
+    "nameTaken": "This name is already on the list.",
+    "unitMissing": "Choose the unit.",
+    "unitLocked": "This item is already used, so its unit cannot change.",
+    "hsnWrong": "An HSN code has 4, 6 or 8 digits.",
+    "itemMissing": "Choose the item that comes back.",
+    "otherUnitMissing": "Choose another unit. The same item in the same unit needs no rule.",
+    "quantityWrong": "Enter both quantities as numbers above 0, such as 480 or 4.5, without commas.",
+    "conversionExists": "There is already a rule for this. Use “Change” on that rule.",
+    "reasonMissing": "Write the reason for this change.",
     "roleMissing": "Choose what this person will do.",
     "firmMissing": "Choose the firm, or enter the name of a new one.",
     "alreadyMember": "This person already has access. Use “New login link” under their name.",

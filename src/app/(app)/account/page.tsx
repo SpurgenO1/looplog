@@ -25,7 +25,7 @@ export default async function AccountPage() {
       {me.user.hasPassword && (
         <section className="grid gap-4 rounded-md border border-rule p-4">
           <h2 className="text-lg font-bold">{t("account.changePassword")}</h2>
-          <ActionForm action={saveNewPassword} submit={t("account.saveNew")}>
+          <ActionForm action={saveNewPassword} submit={t("account.saveNew")} clear>
             <TextField label={t("person.currentPassword")} name="currentPassword" type="password" autoComplete="current-password" />
             <TextField label={t("person.newPassword")} name="newPassword" type="password" autoComplete="new-password" hint={t("person.passwordHint")} />
           </ActionForm>

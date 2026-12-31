@@ -1,6 +1,6 @@
 // Every screen in both languages: fits a small phone, and has no text in the wrong language.
 import { expect, test, type Page } from "@playwright/test";
-import { accept, invite, join, newPage, startCompany } from "./helpers";
+import { accept, addItem, addRule, invite, join, newPage, startCompany } from "./helpers";
 
 async function check(page: Page, language: "en" | "ta", name: string, project: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
@@ -13,11 +13,14 @@ async function check(page: Page, language: "en" | "ta", name: string, project: s
 
   const text = await page.locator("body").innerText();
   if (language === "en") {
-    expect(text.replace("தமிழ்", ""), name).not.toMatch(/[\u0B80-\u0BFF]/);
+    expect(text.replaceAll("தமிழ்", ""), name).not.toMatch(/[\u0B80-\u0BFF]/);
   } else {
-    // Names that stay in English letters: the app, sample people and firms, phone makes, and GSTIN.
-    const names = /LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|Chrome|Android|Windows|Linux|Mac/g;
-    expect(text.replace(names, "").match(/[A-Za-z]{2,}/g) ?? [], name).toEqual([]);
+    // Names that stay in English letters: the app, sample people and firms, phone makes, and GSTIN,
+    // HSN, job worker codes such as JW1, and the units, which were named in English when this company was made.
+    const names = /LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|Chrome|Android|Windows|Linux|Mac/g;
+    // The log keeps the main name of a record, also on a Tamil screen. The other screens must show the Tamil name.
+    const logged = name === "activity-lists" ? /Pin 10|Rod 10|Plating/g : "";
+    expect(text.replace(names, "").replace(logged, "").match(/[A-Za-z]{2,}/g) ?? [], name).toEqual([]);
   }
 }
 
@@ -71,6 +74,55 @@ for (const language of ["en", "ta"] as const) {
     await guest.getByRole("button").last().click();
     await expect(guest.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
     await check(guest, language, "login-error", project);
+  });
+}
+
+for (const language of ["en", "ta"] as const) {
+  test(`every list screen (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: accountant } = await join(browser, page, "Accountant", "Selvi");
+    const speak = (one: Page) => one.context().addCookies([{ name: "lang", value: language, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path: string) => {
+      await one.goto(path);
+      await check(one, language, name, project);
+    };
+    await speak(page);
+    for (const list of ["items", "job-workers", "processes"]) await look(page, `${list}-empty`, `/masters/${list}`);
+    await page.context().addCookies([{ name: "lang", value: "en", url: "http://127.0.0.1:3100" }]);
+
+    await addItem(page, "Pin 10", "PCS", "பின் 10");
+    const rod = await addItem(page, "Rod 10", "KG", "கம்பி 10");
+    await addRule(page, "Pin 10 (I1)", "480", "96");
+    await expect(page.getByText("1 PCS of Pin 10 uses 0.2 KG").first()).toBeVisible();
+    await page.goto("/masters/processes");
+    await page.getByLabel("Name, such as").fill("Plating");
+    await page.getByLabel("Name in Tamil").last().fill("முலாம்");
+    await page.getByRole("button", { name: "Add a process" }).click();
+    await expect(page.locator("main li")).toHaveCount(1);
+    await page.goto("/masters/job-workers/new");
+    await page.getByLabel("Name of the firm").fill("Kumar Works");
+    await page.getByLabel("Mobile number").fill("9876543210");
+    await page.getByRole("button", { name: "Save job worker" }).click();
+    const firm = (await page.locator("main li a").getAttribute("href"))!;
+
+    await speak(page);
+    await speak(accountant);
+    for (const [name, path] of [["home-owner", "/"], ["items", "/masters/items"], ["item-new", "/masters/items/new"], ["job-workers", "/masters/job-workers"],
+      ["job-worker-new", "/masters/job-workers/new"], ["job-worker", firm]] as const) await look(page, name, path);
+    // The pages with parts to open, with all of them open.
+    for (const [name, path] of [["item", rod], ["units", "/masters/units"], ["processes", "/masters/processes"]] as const) {
+      await page.goto(path);
+      for (const summary of await page.locator("summary").all()) await summary.click();
+      await check(page, language, name, project);
+    }
+    await page.goto("/masters/items/new");
+    await page.locator("main form button").click();
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+    await check(page, language, "item-error", project);
+    await look(page, "activity-lists", "/settings/activity");
+    await look(accountant, "accountant-home", "/");
+    await look(accountant, "accountant-item", rod);
   });
 }
 

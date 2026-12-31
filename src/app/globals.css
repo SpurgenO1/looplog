@@ -21,3 +21,8 @@ body {
   outline: 3px solid var(--color-ink);
   outline-offset: 2px;
 }
+
+/* Codes and GSTIN are saved in capital letters, so they look that way while typing. */
+input[autocapitalize="characters"] {
+  text-transform: uppercase;
+}

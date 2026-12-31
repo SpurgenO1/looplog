@@ -44,10 +44,12 @@ export async function me(code: string): Promise<SignedIn> {
 }
 export const stateOf = async (code: string) => (await sessions.findSession(code)).state;
 
+export const UNIT_NAMES = { PCS: "Pieces", KG: "Kilogram", MTR: "Metre", LTR: "Litre", SET: "Set" };
+
 export async function newCompany(name = "Test Fasteners") {
   const phone = newPhone();
   const made = await company.createCompany(
-    { name, address: "1 Test Street", stateCode: "33", gstin: null }, { name: "Owner", phone, password: PASSWORD, language: "en" }, from.device,
+    { name, address: "1 Test Street", stateCode: "33", gstin: null }, { name: "Owner", phone, password: PASSWORD, language: "en" }, from.device, UNIT_NAMES,
   );
   if (!made.ok || !made.code) throw new Error("not created");
   return { phone, code: made.code, owner: await me(made.code) };

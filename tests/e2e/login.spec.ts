@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { invite, join, logIn, newPage, PASSWORD, person, query, startCompany } from "./helpers";
+import { copyAction, invite, join, logIn, newPage, PASSWORD, person, query, startCompany } from "./helpers";
 
 const OWNER_PAGES = ["/settings/people", "/settings/people/invite", "/settings/company", "/settings/activity"];
 
@@ -65,14 +65,10 @@ test("a job worker cannot run an owner's action by copying the request", async (
 
   // Record what the owner's browser sends to remove someone, but stop it from arriving.
   await page.goto("/settings/people");
-  const sending = page.waitForRequest((request) => request.method() === "POST");
-  await page.route("**/settings/people", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await person(page, "Selvi").getByText("Remove access").click();
-  await person(page, "Selvi").getByRole("button", { name: "Yes, remove" }).click();
-  const request = await sending;
-  const { "next-action": action, "content-type": type } = await request.allHeaders();
-  const copy = { headers: { "next-action": action!, "content-type": type!, origin: "http://127.0.0.1:3100" }, data: request.postDataBuffer()! };
-  await page.unroute("**/settings/people");
+  const copy = await copyAction(page, async () => {
+    await person(page, "Selvi").getByText("Remove access").click();
+    await person(page, "Selvi").getByRole("button", { name: "Yes, remove" }).click();
+  });
 
   // The job worker sends the same thing from their own phone, to a page they may open.
   for (const path of ["/", "/settings/people"]) await phone.request.post(path, copy);
@@ -196,7 +192,7 @@ test("company details are checked and saved", async ({ page }) => {
   await expect(page.getByText("Saved.")).toBeVisible();
   await expect(page.locator("main").getByText("Renamed Fasteners")).toBeVisible();
   await page.goto("/settings/activity");
-  await expect(page.getByText("Company name: Test Fasteners → Renamed Fasteners")).toBeVisible();
+  await expect(page.getByText("Name: Test Fasteners → Renamed Fasteners")).toBeVisible();
 });
 
 test("login works before JavaScript has loaded", async ({ page, browser }) => {

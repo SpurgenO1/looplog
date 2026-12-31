@@ -12,6 +12,10 @@ const RENEW_BEFORE = (SESSION_DAYS - 30) * DAY_SECONDS * 1000;
 
 export const EVERYONE = ["OWNER", "STORE", "JOB_WORKER", "ACCOUNTANT"] as const satisfies Role[];
 export const OWNER_ONLY = ["OWNER"] as const satisfies Role[];
+/** Those who enter and change records. */
+export const STAFF = ["OWNER", "STORE"] as const satisfies Role[];
+/** Those who may look at all of the company's records. */
+export const READERS = ["OWNER", "STORE", "ACCOUNTANT"] as const satisfies Role[];
 
 export const sessionCode = async () => (await cookies()).get(COOKIE)?.value;
 

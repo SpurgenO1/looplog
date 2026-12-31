@@ -6,6 +6,7 @@ import { inCompany, type Tx } from "@/lib/db";
 import { beforeLogin, type Who } from "@/lib/db/login";
 import { isTaken } from "@/lib/db/errors";
 import { log } from "@/modules/audit";
+import { addJobWorker } from "@/modules/masters/job-workers";
 import { hashCode, newCode } from "./codes";
 import { hashPassword, passwordProblem, type PasswordProblem } from "./password";
 import { giveAccess, openSession, sessionEnd, type Acting } from "./session";
@@ -38,14 +39,6 @@ async function saveInvite(
   return { ok: true, code, inviteId: invite.id, name: data.name, phone: data.phone };
 }
 
-/** The next free short code for a new job worker: JW1, JW2, … */
-async function nextJobWorkerCode(tx: Tx): Promise<string> {
-  const used = new Set((await tx.jobWorker.findMany({ select: { code: true } })).map((row) => row.code));
-  let n = used.size + 1;
-  while (used.has(`JW${n}`)) n++;
-  return `JW${n}`;
-}
-
 export async function createInvite(me: Acting, input: NewInvite): Promise<InviteReady | InviteRefused> {
   return inCompany(me.actor, async (tx) => {
     const member = await tx.membership.count({ where: { disabledAt: null, user: { phone: input.phone } } });
@@ -57,10 +50,7 @@ export async function createInvite(me: Acting, input: NewInvite): Promise<Invite
         firm = await tx.jobWorker.findUnique({ where: { id: input.jobWorkerId }, select: { id: true, name: true } });
         if (!firm) return { ok: false, error: "notFound" };
       } else if (input.newFirm) {
-        firm = await tx.jobWorker.create({
-          data: { companyId: me.companyId, code: await nextJobWorkerCode(tx), name: input.newFirm, phone: input.phone },
-          select: { id: true, name: true },
-        });
+        firm = await addJobWorker(tx, me, { name: input.newFirm, phone: input.phone });
       } else return { ok: false, error: "firmMissing" };
     }
     return saveInvite(tx, me, { role: input.role, name: input.name, phone: input.phone, jobWorkerId: firm?.id ?? null }, firm?.name);

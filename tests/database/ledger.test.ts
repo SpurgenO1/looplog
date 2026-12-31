@@ -13,7 +13,7 @@ beforeAll(async () => {
   await admin.query(`
     INSERT INTO company(id,name,address) VALUES (u(1),'A','x');
     INSERT INTO app_user(id,phone,name) VALUES (u(11),'911','Owner A');
-    INSERT INTO unit(id,company_id,code,name) VALUES (u(21),u(1),'PCS','Pieces');
+    INSERT INTO unit(id,company_id,code,name) VALUES (u(21),u(1),'PCS','Pieces'),(u(22),u(1),'BOX','Box');
     INSERT INTO process(id,company_id,name) VALUES (u(31),u(1),'Plating');
     INSERT INTO item(id,company_id,code,name,unit_id) VALUES (u(41),u(1),'BOLT','Bolt',u(21));
     INSERT INTO job_worker(id,company_id,code,name) VALUES (u(51),u(1),'W1','W1');
@@ -80,7 +80,7 @@ describe("corrections", () => {
       await owner.query("SELECT set_config('app.company_id', u(1)::text, false), set_config('app.user_id', u(11)::text, false)");
       await owner.query("INSERT INTO audit_event(id,company_id,actor_id,action,entity_type) VALUES (uuidv7(),u(1),u(61),'test','test')");
       if (table === "item_conversion") {
-        await owner.query("INSERT INTO item_conversion(id,company_id,source_item_id,received_item_id,received_unit_id,factor,created_by) VALUES (u(400),u(1),u(41),u(41),u(21),2,u(61))");
+        await owner.query("INSERT INTO item_conversion(id,company_id,source_item_id,received_item_id,received_unit_id,factor,created_by) VALUES (u(400),u(1),u(41),u(41),u(22),50,u(61))");
       }
       for (const sql of [`UPDATE ${table} SET company_id = company_id`, `DELETE FROM ${table}`, `TRUNCATE ${table} CASCADE`]) {
         await expect(owner.query(sql), sql).rejects.toThrow("append-only");

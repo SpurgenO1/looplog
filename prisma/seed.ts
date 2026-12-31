@@ -85,6 +85,28 @@ async function addCompany(sample: Sample) {
   });
 }
 
+/** Tamil names and addresses, added in module 2. Fills empty fields only, so nothing you typed is replaced. */
+async function fillLists({ base, name, workers }: Sample) {
+  const companyId = id(base);
+  const fields: [number, string][] = [[30, "எஃகு கம்பி 10 மி.மீ"], [31, "பின் 10 மி.மீ"], [32, "எஃகு கம்பிக் கழிவு"], [33, "மாதிரி வெட்டு டை"]];
+  await inCompany({ companyId, userId: id(base + 1) }, async (tx) => {
+    let filled = 0;
+    for (const [n, nameTa] of fields) filled += (await tx.item.updateMany({ where: { id: id(base + n), nameTa: null }, data: { nameTa } })).count;
+    for (const [n, nameTa] of [[20, "துத்தநாக முலாம்"], [21, "வெட்டுதல்"]] as const) {
+      filled += (await tx.process.updateMany({ where: { id: id(base + n), nameTa: null }, data: { nameTa } })).count;
+    }
+    for (const i of workers.keys()) {
+      const phone = LOGINS.find((login) => login.jobWorker === base + 40 + i)?.phone ?? null;
+      filled += (await tx.jobWorker.updateMany({
+        where: { id: id(base + 40 + i), address: null, phone: null }, data: { address: `${i + 2} Sample Street, Coimbatore`, stateCode: "33", phone },
+      })).count;
+    }
+    if (filled === 0) return;
+    await tx.auditEvent.create({ data: { companyId, actorId: id(base + 2), action: "sample.create", entityType: "company", entityId: companyId } });
+    console.log(`${name}: ${filled} sample details filled in`);
+  });
+}
+
 type Login = { company: number; user: number; member: number; role: Role; name: string; phone: string; jobWorker?: number };
 const LOGINS: Login[] = [
   { company: 1000, user: 1001, member: 1002, role: "OWNER", name: "Sample Owner One", phone: "+910000000001" },
@@ -109,6 +131,7 @@ async function restoreLogin(login: Login, passwordHash: string) {
 for (const sample of SAMPLES) {
   console.log(`${sample.name}: ${(await addCompany(sample)) ? "added" : "already there"}`);
 }
+for (const sample of SAMPLES) await fillLists(sample);
 const passwordHash = await hashPassword(samplePassword);
 for (const login of LOGINS) await restoreLogin(login, passwordHash);
 

@@ -87,3 +87,41 @@ export async function join(browser: Browser, owner: Page, role: Role, name: stri
 }
 
 export const person = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name }) });
+
+/** Adds an item and gives its address. The page stays open on it. */
+export async function addItem(page: Page, name: string, unit: string, nameTa = "") {
+  await page.goto("/masters/items/new");
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("Name in Tamil").fill(nameTa);
+  const option = page.getByLabel("Unit").getByRole("option", { name: new RegExp(`^${unit} `) });
+  await page.getByLabel("Unit").selectOption((await option.getAttribute("value"))!);
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  return new URL(page.url()).pathname;
+}
+
+/** On an item's page: when so many come back, this much was used up. */
+export async function addRule(page: Page, comesBack: string, received: string, sent: string) {
+  await page.getByText("Add a rule").click();
+  await page.getByLabel("What comes back?").selectOption({ label: comesBack });
+  const form = page.locator("form").filter({ has: page.getByLabel("What comes back?") });
+  await form.getByLabel(/^How many .* come back/).fill(received);
+  await form.getByLabel(/^How many .* use up/).fill(sent);
+  await form.getByRole("button", { name: "Save rule" }).click();
+}
+
+/**
+ * What the browser sends to the server when something is pressed, stopped before it arrives,
+ * so that a test can send the same thing from another login.
+ */
+export async function copyAction(page: Page, press: () => Promise<void>) {
+  const { pathname } = new URL(page.url());
+  // Antivirus programs add their own requests to a page, so look for ours.
+  const sending = page.waitForRequest((request) => "next-action" in request.headers());
+  await page.route(`**${pathname}`, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await press();
+  const request = await sending;
+  const { "next-action": action, "content-type": type } = await request.allHeaders();
+  await page.unroute(`**${pathname}`);
+  return { headers: { "next-action": action!, "content-type": type!, origin: "http://127.0.0.1:3100" }, data: request.postDataBuffer()!, maxRedirects: 0 };
+}

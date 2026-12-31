@@ -3,6 +3,7 @@
 // The only actions that work without being signed in to a company.
 import { getLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { commonUnitNames } from "@/i18n/units";
 import { id, text } from "@/lib/form";
 import type { FormState } from "@/lib/form-state";
 import { normalisePhone } from "@/lib/phone";
@@ -42,7 +43,7 @@ export async function startCompany(_before: FormState, form: FormData): Promise<
 
   const session = await currentSession();
   if (session.state === "signedIn" && session.me.user.hasPassword) {
-    const result = await createCompany(company, session.me, device);
+    const result = await createCompany(company, session.me, device, await commonUnitNames());
     if (!result.ok) return { error: result.error };
     redirect("/");
   }
@@ -52,7 +53,7 @@ export async function startCompany(_before: FormState, form: FormData): Promise<
   if (!phone) return { error: "phoneWrong" };
   const problem = passwordProblem(password(form), phone);
   if (problem) return { error: problem };
-  const result = await createCompany(company, { name, phone, password: password(form), language: await getLocale() }, device);
+  const result = await createCompany(company, { name, phone, password: password(form), language: await getLocale() }, device, await commonUnitNames());
   if (!result.ok) return { error: result.error };
   if (result.code) await startCookie(result.code);
   redirect("/");

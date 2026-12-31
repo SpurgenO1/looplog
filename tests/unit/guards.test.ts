@@ -7,18 +7,23 @@ const read = (file: string) => readFileSync(`src/app/${file}`, "utf8");
 
 test.each(files("(app)/**/page.tsx"))("%s checks login, company and role first", (file) => {
   const body = read(file).split("export default async function")[1] ?? "";
-  expect(body.split("\n")[1]).toMatch(/^ {2}const me = await requireMember\((EVERYONE|OWNER_ONLY)\);$/);
+  expect(body.split("\n")[1]).toMatch(/^ {2}(const me = )?await requireMember\((EVERYONE|READERS|STAFF|OWNER_ONLY)\);$/);
 });
 
 test.each(files("(app)/settings/**/page.tsx"))("%s is for owners only", (file) => {
   expect(read(file)).toContain("await requireMember(OWNER_ONLY)");
 });
 
+test.each(files("(app)/masters/**/page.tsx"))("%s is closed to job workers", (file) => {
+  expect(read(file)).toMatch(file.endsWith("/new/page.tsx") ? /await requireMember\(STAFF\)/ : /await requireMember\(READERS\)/);
+});
+
 test.each(files("(app)/**/actions.ts"))("every action in %s is wrapped in memberAction", (file) => {
   const exported = read(file).match(/^export (?!type ).*$/gm) ?? [];
   expect(exported.length).toBeGreaterThan(0);
-  for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|OWNER_ONLY), async /);
-  if (file.includes("/settings/")) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
+  for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|STAFF|OWNER_ONLY), async /);
+  if (file.includes("/settings/")) expect(read(file)).not.toMatch(/memberAction\((EVERYONE|STAFF)/);
+  if (file.includes("/masters/")) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
 });
 
 test("only these pages, actions and addresses work without being signed in", () => {

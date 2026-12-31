@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/form";
-import { DANGER, PRIMARY, SECONDARY } from "@/components/looks";
+import { DANGER, FOLD, PRIMARY, SECONDARY } from "@/components/looks";
 import { showTime } from "@/i18n/time";
 import { showPhone } from "@/lib/phone";
 import { OWNER_ONLY, requireMember } from "@/modules/auth/current";
@@ -16,7 +16,6 @@ export default async function PeoplePage() {
   const role = await getTranslations("roles");
   const language = await getLocale();
   const when = (date: Date) => showTime(language, date);
-  const fold = "border-t border-rule [&>summary]:flex [&>summary]:min-h-11 [&>summary]:cursor-pointer [&>summary]:items-center [&>summary]:underline [&>summary]:underline-offset-4";
   return (
     <>
       <h1 className="text-2xl font-bold leading-snug">{t("title")}</h1>
@@ -43,12 +42,12 @@ export default async function PeoplePage() {
               </div>
             ))}
             {!person.isMe && (
-              <details className={fold}>
+              <details className={FOLD}>
                 <summary>{t("newLink")}</summary>
                 <NewLink membershipId={person.membershipId} hint={person.role === "JOB_WORKER" ? t("newLinkJobWorker") : t("newLinkStaff")} />
               </details>
             )}
-            <details className={fold}>
+            <details className={FOLD}>
               <summary>{t("remove")}</summary>
               <ActionForm action={removePerson} submit={t("removeYes")} look={DANGER}>
                 <input type="hidden" name="membershipId" value={person.membershipId} />

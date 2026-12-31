@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -88,6 +88,26 @@ Required test: send 100 kg; receive 96 kg good, 1 kg scrap returned, 3 kg scrap 
 | Role and company on every request | `requireMember` in every page, `memberAction` around every action. A test fails if one is missing. A wrong role gets "not found" |
 | The activity log cannot be changed | No permission for the app, a trigger for everyone. The person and the time are checked by the database |
 
+### Items, units, processes and job workers (module 2)
+
+| Rule | How it is kept |
+|---|---|
+| Nothing on these lists is deleted | The app has no permission. Items, processes and job workers are marked "not in use"; old records keep their names |
+| A code is used once in a company | Unique in the database. Codes are saved in capital letters. An empty code is numbered: I1, I2, JW1, JW2 |
+| An item's unit is locked once the item is on a challan, a return or a rule | Database trigger. The screen shows the field switched off |
+| A unit's short name is locked once the unit is on a challan, a return or a rule, and its decimal places cannot be fewer. Before that, a typing mistake can still be fixed | Database triggers |
+| A rule is for a real difference | Same item in the same unit is refused. Another item is always counted in its own unit |
+| People enter a batch, not a factor | "480 PCS come back and use up 96 KG" is stored as 0.2, with up to 9 decimal places |
+| A changed rule needs a reason and adds a version | Database trigger. If someone else changed it first, the person is told to look again |
+| Names in Tamil are optional | A Tamil screen shows the Tamil name if there is one, or else the first name |
+| Every change is in the activity log | Same transaction. Only the fields that changed are stored |
+
+A new company starts with PCS, KG, MTR, LTR and SET.
+
+For module 3: items can be renamed, so an issued challan must keep the item names, units and HSN codes as they were printed.
+
+For module 5: each job worker gets a usual choice for scrap (returned or kept).
+
 ## 2. Permissions
 
 | Action | Owner | Store | Job worker | Accountant |
@@ -126,8 +146,8 @@ Required test: send 100 kg; receive 96 kg good, 1 kg scrap returned, 3 kg scrap 
 | 14 | Matching: job workers with unmatched returns | `/matching` | Owner, store |
 | 15 | Matching: suggestions, reasons, approve or change | `/matching/[jobWorkerId]` | Owner, store |
 | 16 | Alerts, with WhatsApp button | `/alerts` | Owner, store, accountant |
-| 17 | Items, units, processes, standard conversions | `/masters/items` | Owner, store |
-| 18 | Job workers | `/masters/job-workers` | Owner, store |
+| 17 | Items with standard conversions, units, processes | `/masters/items`, `/masters/units`, `/masters/processes` | Owner, store; accountant can read |
+| 18 | Job workers | `/masters/job-workers` | Owner, store; accountant can read |
 | 19 | Excel import: upload, preview errors, confirm | `/import` | Owner, store |
 | 20 | Accountant report and Excel export | `/reports` | Owner, store, accountant |
 | 21 | Settings: company, people (invites, lost phones, removal), deadline rules, matching method, research export | `/settings/*` | Owner |
@@ -249,6 +269,7 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | Scrap kept by the job worker | Module 6 | Module 5 | Module 7 |
 | Confirmation, dispute | - | Module 0 | Module 4 |
 | Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
+| Conversion changed with a reason; old version kept; two people at once | - | Module 2 | Module 2 |
 
 Also: random sequences of dispatches, returns, matches and corrections must always keep the balance rule.
 
@@ -264,6 +285,8 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 ## 10. Known traps
 
 - Prisma's PostgreSQL adapter ignores the time zone the database sends. The connection must use UTC, or dates set by the database are 5½ hours wrong. `src/lib/db/client.ts` sets this and a test checks it.
+- Some antivirus programs add their own script to pages opened over plain `http`, and that script makes requests too. A browser test that records a request must look for LOOPLOG's own (`copyAction` in `tests/e2e/helpers.ts`). In production, use HTTPS.
+- Prisma's `contains` and `equals` (when capital and small letters count the same) treat `%` and `_` as wildcards. Use `containing` and `sameAs` in `src/modules/masters/shared.ts`.
 - Development mode of Next.js prints everything sent to the server. `next.config.ts` turns that off, because it would print passwords and invite codes.
 - A phone number is not checked by SMS. Anyone who may open `/setup` can register any number, so an existing password is always asked before an account joins another company.
 - The limit per network address relies on the proxy in front of the app to report the address. In production, use a proxy that sets `X-Forwarded-For`, and HTTPS.

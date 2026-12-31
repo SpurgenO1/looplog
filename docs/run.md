@@ -71,4 +71,6 @@ In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE
 | Job worker | 00000 00013, by the one-time link that `db:seed` prints | SAMPLE Kaveri Fasteners |
 | Owner | 00000 00002 | SAMPLE Vaigai Tools |
 
+Each sample company has four items (rod, pin, rod scrap and a cutting die), one rule (1 PCS of pin uses 0.2 KG of rod), two processes and one or two job workers.
+
 Running it again puts these five logins back as they were (password, role, access) and prints a new job worker link. It refuses to run on a database that is not on this computer.
