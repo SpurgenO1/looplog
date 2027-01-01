@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { currentSession } from "@/modules/auth/current";
+import { MainMenu, type MenuLink } from "./main-menu";
 
 /**
  * Shows the company and menu. It is not a check: every page inside makes its own,
@@ -11,19 +11,26 @@ export default async function MemberLayout({ children }: { children: React.React
   if (found.state !== "signedIn") return children;
   const { me } = found;
   const t = await getTranslations();
-  const link = "flex min-h-11 items-center rounded-md px-3 underline underline-offset-4";
+  const links: MenuLink[] = me.role === "JOB_WORKER" ? [
+    { icon: "home", path: "/", label: t("nav.home") },
+    { icon: "challans", path: "/challans", label: t("home.myChallans") },
+    { icon: "inward", path: "/receipts", label: t("nav.returned") },
+    { icon: "account", path: "/account", label: t("nav.account") },
+  ] : [
+    { icon: "home", path: "/", label: t("nav.home"), also: ["/pending"] },
+    { icon: "challans", path: "/challans", label: t("nav.challans") },
+    { icon: "inward", path: "/receipts", label: t("nav.inward"), also: ["/matching"] },
+    { icon: "alerts", path: "/alerts", label: t("nav.alerts") },
+    { icon: "menu", path: "/menu", label: t("nav.menu"), also: ["/masters", "/settings", "/account"] },
+  ];
   return (
     <>
       <div className="-mt-4 mb-6 border-b border-rule pb-3">
         <p className="font-semibold">{me.companyName}</p>
-        <nav aria-label={t("nav.label")} className="-mx-3 flex flex-wrap items-center">
-          <Link href="/" className={link}>{t("nav.home")}</Link>
-          <Link href="/challans" className={link}>{t(me.role === "JOB_WORKER" ? "home.myChallans" : "home.challans")}</Link>
-          <Link href="/receipts" className={link}>{t(me.role === "JOB_WORKER" ? "nav.returned" : "nav.inward")}</Link>
-          <Link href="/account" className={link}>{t("nav.account")}</Link>
-        </nav>
+        <MainMenu label={t("nav.label")} links={links} />
       </div>
-      {children}
+      {/* Room for the menu at the bottom of a phone. */}
+      <div className="pb-20 sm:pb-0">{children}</div>
     </>
   );
 }

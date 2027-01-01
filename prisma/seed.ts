@@ -115,6 +115,19 @@ async function fillLists({ base, name, workers }: Sample) {
   });
 }
 
+/** A tool that went out with the goods, for module 8. Tools have no return limit, but they can be late. Added once. */
+async function addJig({ base, name }: Sample) {
+  const companyId = id(base);
+  await inCompany({ companyId, userId: id(base + 1) }, async (tx) => {
+    if (await tx.item.count({ where: { id: id(base + 34) } })) return;
+    await tx.item.create({
+      data: { id: id(base + 34), companyId, code: "SAMPLE-JIG", name: "Sample plating jig", nameTa: "மாதிரி முலாம் ஜிக்", unitId: id(base + 10), goodsClass: "EXEMPT_TOOLING" },
+    });
+    await tx.auditEvent.create({ data: { companyId, actorId: id(base + 2), action: "sample.create", entityType: "company", entityId: companyId } });
+    console.log(`${name}: sample jig added`);
+  });
+}
+
 /** Issued challans and one draft, made by the same code as the screens. Added once. */
 async function addChallans({ base, name, workers }: Sample) {
   const me = { companyId: id(base), membershipId: id(base + 2), actor: { companyId: id(base), userId: id(base + 1) } };
@@ -122,14 +135,17 @@ async function addChallans({ base, name, workers }: Sample) {
     { worker: 0, issue: true, daysAgo: 10, lines: [{ itemId: id(base + 30), processId: id(base + 20), quantity: "100", taxableValue: "7500" }] },
     { worker: workers.length - 1, issue: false, daysAgo: 10, lines: [{ itemId: id(base + 31), processId: id(base + 21), quantity: "480", taxableValue: null }] },
     { worker: 0, issue: true, daysAgo: 5, lines: [{ itemId: id(base + 31), processId: id(base + 20), quantity: "200", taxableValue: "2400" }] },
+    // For the alerts: a jig that should have come back 3 days ago, and rod with about 3 weeks left of its 12 months.
+    { worker: 0, issue: true, daysAgo: 12, expected: 3, lines: [{ itemId: id(base + 34), processId: id(base + 20), quantity: "1", taxableValue: null }] },
+    { worker: workers.length - 1, issue: true, daysAgo: 344, lines: [{ itemId: id(base + 30), processId: id(base + 21), quantity: "40", taxableValue: "3000" }] },
   ];
-  for (const [i, { worker, issue, daysAgo: days, lines }] of samples.entries()) {
+  for (const [i, { worker, issue, daysAgo: days, expected, lines }] of samples.entries()) {
     const requestId = id(base + 60 + i);
     if (await inCompany(me.actor, (tx) => tx.challan.count({ where: { clientRequestId: requestId } }))) continue;
     // A sample that you deleted or switched off stays that way.
     if (await inCompany(me.actor, (tx) => tx.auditEvent.count({ where: { entityType: "sample_challan", entityId: requestId } }))) continue;
     const saved = await saveDraft(me, { requestId }, {
-      jobWorkerId: id(base + 40 + worker), challanDate: daysAgo(days), expectedReturnDate: null, source: "STORE", vehicleNumber: "TN 00 AA 0000", notes: "Sample data, not a real challan", lines,
+      jobWorkerId: id(base + 40 + worker), challanDate: daysAgo(days), expectedReturnDate: expected === undefined ? null : daysAgo(expected), source: "STORE", vehicleNumber: "TN 00 AA 0000", notes: "Sample data, not a real challan", lines,
     });
     if (!saved.ok) throw new Error(saved.error);
     await inCompany(me.actor, (tx) => tx.auditEvent.create({ data: { companyId: me.companyId, actorId: me.membershipId, action: "sample.create", entityType: "sample_challan", entityId: requestId } }));
@@ -197,6 +213,7 @@ for (const sample of SAMPLES) {
   console.log(`${sample.name}: ${(await addCompany(sample)) ? "added" : "already there"}`);
 }
 for (const sample of SAMPLES) await fillLists(sample);
+for (const sample of SAMPLES) await addJig(sample);
 for (const sample of SAMPLES) await addChallans(sample);
 const passwordHash = await hashPassword(samplePassword);
 for (const login of LOGINS) await restoreLogin(login, passwordHash);

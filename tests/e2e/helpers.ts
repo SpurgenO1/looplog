@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { expect, type Browser, type Page } from "@playwright/test";
 import pg from "pg";
+import { today, writeDay } from "../../src/lib/dates";
 import { databaseUrl } from "../database/helpers";
 
 export const PASSWORD = "kaveri river 88";
@@ -125,13 +126,18 @@ export async function makeLists(page: Page, firm?: string) {
   await expect(page).toHaveURL("/masters/job-workers");
 }
 
+/** A day before today in India, as a date field takes it. */
+export const daysAgo = (days: number) => writeDay(new Date(Date.parse(`${today()}T00:00:00Z`) - days * 24 * 60 * 60 * 1000));
+
 /** Saves a draft of 100 KG rod and gives its address. */
-export async function draftChallan(page: Page, firm: string, quantity = "100") {
+export async function draftChallan(page: Page, firm: string, quantity = "100", { date = "", returnBy = "" } = {}) {
   await page.goto("/challans/new");
   await page.getByLabel("Job worker").selectOption({ label: firm });
   await page.getByLabel("What are you sending?").selectOption({ label: "Rod 10 (I1)" });
   await page.getByLabel("Quantity in KG").fill(quantity);
   await page.getByLabel("Work to be done").selectOption({ label: "Plating" });
+  if (date) await page.locator("input[name=challanDate]").fill(date);
+  if (returnBy) await page.locator("input[name=expectedReturnDate]").fill(returnBy);
   await page.getByRole("button", { name: "Save and check" }).click();
   await expect(page.getByRole("heading", { name: `Draft for ${firm}` })).toBeVisible();
   return new URL(page.url()).pathname;

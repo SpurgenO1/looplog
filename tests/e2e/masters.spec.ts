@@ -107,7 +107,7 @@ test("units and processes: the add form empties itself; the same name is refused
   await startCompany(page);
   await page.goto("/masters/units");
   await expect(page.locator("main li h2")).toHaveText(["KG", "LTR", "MTR", "PCS", "SET"]); // a new company starts with these
-  const add = page.locator("main > section");
+  const add = page.locator("main section").filter({ has: page.getByRole("button", { name: /^Add a (unit|process)$/ }) });
   await add.getByLabel("Short name").fill("box");
   await add.getByLabel("Full name").fill("Box");
   await add.getByRole("button", { name: "Add a unit" }).click();
@@ -143,7 +143,9 @@ test("units and processes: the add form empties itself; the same name is refused
 test("store staff add a job worker, and the owner sees it", async ({ page, browser }) => {
   await startCompany(page);
   const { page: store } = await join(browser, page, "Store staff", "Selvi");
-  await store.getByRole("link", { name: "Job workers" }).first().click();
+  await store.getByRole("link", { name: "Menu" }).click();
+  await expect(store.getByRole("link", { name: "People and phones" })).toHaveCount(0); // for the owner
+  await store.getByRole("link", { name: /^Job workers/ }).click();
   await store.getByRole("link", { name: "Add a job worker" }).click();
   await store.getByLabel("Name of the firm").fill("Murugan Platers");
   await store.getByLabel("Mobile number").fill("12");

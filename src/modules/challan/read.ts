@@ -165,15 +165,10 @@ export async function myGoods(me: Acting): Promise<{ toConfirm: ChallanRow[]; mo
       SELECT c.id FROM challan_arrival a JOIN challan c ON c.id = a.challan_id
        WHERE a.state IN ('WAITING', 'RECOUNT') ORDER BY c.challan_date, c.created_at LIMIT ${TO_CONFIRM + 1}`;
     const toConfirm = await readRows(tx, { where: { id: { in: waiting.slice(0, TO_CONFIRM).map((row) => row.id) } }, orderBy: [{ challanDate: "asc" }, { createdAt: "asc" }] });
-    // Goods that came back are gone from here at once, also before staff match them to a challan.
+    // Goods that came back are gone from here at once, also before staff match them to a challan (see the view goods_held).
     const goods = await tx.$queryRaw<GoodsHere[]>`
-      SELECT i.name, i.name_ta AS "nameTa", u.code AS unit, (sum(b.pending) - coalesce(back.quantity, 0))::text AS pending, min(c.challan_date) AS since
-        FROM challan c JOIN challan_line l ON l.challan_id = c.id JOIN challan_line_balance b ON b.challan_line_id = l.id
-        JOIN item i ON i.id = l.item_id JOIN unit u ON u.id = l.unit_id
-        LEFT JOIN (SELECT r.source_item_id, sum(x.equivalent - x.matched) AS quantity FROM receipt_line r JOIN receipt_line_balance x ON x.receipt_line_id = r.id
-                    GROUP BY r.source_item_id) back ON back.source_item_id = i.id
-       WHERE c.status = 'ISSUED' AND b.pending > 0
-       GROUP BY i.id, i.name, i.name_ta, u.code, back.quantity HAVING sum(b.pending) > coalesce(back.quantity, 0) ORDER BY since, i.name`;
+      SELECT i.name, i.name_ta AS "nameTa", u.code AS unit, trim_scale(h.quantity)::text AS pending, h.since
+        FROM goods_held h JOIN item i ON i.id = h.item_id JOIN unit u ON u.id = i.unit_id WHERE h.quantity > 0 ORDER BY h.since, i.name`;
     return { toConfirm, more: waiting.length > TO_CONFIRM, goods };
   });
 }

@@ -372,8 +372,8 @@ model JobWorker {
 }
 
 /// Editing a rule adds a row. A challan uses the newest rule whose
-/// effectiveFrom is on or before its clock start. Deadlines are calculated,
-/// not stored, so they cannot go stale.
+/// effectiveFrom is on or before its clock start. Deadlines are calculated in
+/// the view goods_out, not stored, so they cannot go stale.
 model DeadlineRule {
   id              String     @id @default(uuid(7)) @db.Uuid
   companyId       String     @map("company_id") @db.Uuid
@@ -645,6 +645,7 @@ model ReceiptLineBalance {
   companyId     String  @map("company_id") @db.Uuid
   equivalent    Decimal @db.Decimal(18, 3)
   matched       Decimal @default(0) @db.Decimal(18, 3)
+  kept          Decimal @default(0) @db.Decimal(18, 3) // all of the difference, once a person decided that it has no challan
 
   receiptLine ReceiptLine @relation(fields: [companyId, receiptLineId], references: [companyId, id], onDelete: Restrict)
 

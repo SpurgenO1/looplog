@@ -29,6 +29,7 @@ async function sentGoods(page: Page, browser: Browser) {
 async function openForm(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: "New inward entry" }).click();
+  await page.waitForURL("/receipts/new"); // the first page names the job worker too
   await expect(page.getByRole("listitem").filter({ hasText: "Murugan Works" })).toContainText("100 KG Rod 10");
   await page.getByRole("link", { name: /Murugan Works/ }).click();
   await expect(page.getByRole("heading", { name: "Goods from Murugan Works" })).toBeVisible();

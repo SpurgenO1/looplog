@@ -16,6 +16,10 @@ function flatten(messages: Messages, prefix = ""): Map<string, string> {
   );
 }
 
+/** "{count, plural, one {# day} other {# days}}" becomes "{count} # day # days", so that only words and names are left. */
+const plain = (text = "") =>
+  text.replace(/\{(\w+), plural,((?: (?:=\d+|one|other) \{[^{}]*\})+)\}/g, (_, name, forms: string) => `{${name}}${forms.replace(/(?:=\d+|one|other) \{([^{}]*)\}/g, "$1")}`);
+
 describe("messages", () => {
   const english = flatten(en);
   const tamil = flatten(ta);
@@ -25,7 +29,7 @@ describe("messages", () => {
   });
 
   test("both languages use the same {placeholders}, and none is empty", () => {
-    const names = (text = "") => [...text.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort();
+    const names = (text = "") => [...plain(text).matchAll(/\{(\w+)/g)].map((m) => m[1]).sort();
     for (const [key, text] of english) {
       expect(names(tamil.get(key)), key).toEqual(names(text));
       expect(text.trim() && tamil.get(key)?.trim(), key).toBeTruthy();
@@ -55,7 +59,7 @@ test("times are Indian time, with Tamil words in Tamil", () => {
 describe("Tamil text", () => {
   test("has no English words left in it, apart from names", () => {
     const names = /LOOPLOG|GSTIN|HSN|PCS|KG|MTR|LTR|SET|MB|JPEG|PNG|WebP|\{\w+\}/g;
-    const english = [...flatten(ta)].filter(([, text]) => /[A-Za-z]/.test(text.replace(names, "")));
+    const english = [...flatten(ta)].filter(([, text]) => /[A-Za-z]/.test(plain(text).replace(names, "")));
     expect(english).toEqual([]);
   });
 

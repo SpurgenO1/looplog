@@ -1,6 +1,6 @@
 // Every screen in both languages: fits a small phone, and has no text in the wrong language.
 import { expect, test, type Page } from "@playwright/test";
-import { accept, addItem, addRule, draftChallan, invite, issueChallan, join, makeLists, newPage, query, startCompany } from "./helpers";
+import { accept, addItem, addRule, daysAgo, draftChallan, invite, issueChallan, join, makeLists, newPage, query, startCompany } from "./helpers";
 
 async function check(page: Page, language: "en" | "ta", name: string, project: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
@@ -8,16 +8,41 @@ async function check(page: Page, language: "en" | "ta", name: string, project: s
   expect(overflow, `${name} scrolls sideways`).toBe(0);
   if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${project.replace(" ", "-")}-${language}-${name}.png`, fullPage: true });
 
+  // On a phone the menu stays at the bottom. At the end of a page it must not cover anything.
+  const covered = await page.evaluate(() => {
+    const menu = document.querySelector("nav");
+    if (!menu || getComputedStyle(menu).position !== "fixed") return 0;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const ends = [...document.querySelectorAll("main *")].filter((one) => one.childElementCount === 0 && !menu.contains(one) && one.checkVisibility()).map((one) => one.getBoundingClientRect().bottom);
+    window.scrollTo(0, 0);
+    return Math.max(0, ...ends) - menu.getBoundingClientRect().top;
+  });
+  expect(covered, `${name} ends under the menu`).toBeLessThanOrEqual(0);
+
+  // Long words in the menu must not break in the middle.
+  const broken = await page.evaluate(() => [...document.querySelectorAll("nav a")].flatMap((link) => {
+    const words = [...link.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!;
+    return [...words.textContent!.matchAll(/\S+/g)].filter((word) => {
+      const range = document.createRange();
+      range.setStart(words, word.index);
+      range.setEnd(words, word.index + word[0].length);
+      return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1;
+    }).map(String);
+  }));
+  expect(broken, `${name}: words of the menu that break`).toEqual([]);
+
   // A style imported from the wrong kind of file turns into program text.
   expect(await page.locator("body").innerHTML(), name).not.toMatch(/class="[^"]*(function|throw)/);
 
-  const text = await page.locator("body").innerText();
+  // A reminder is written in the language of the job worker, and says so with "lang".
+  const text = await page.evaluate((language) => [...document.body.querySelectorAll<HTMLElement>("[lang]")]
+    .reduce((all, one) => (one.lang === language ? all : all.replace(one.innerText, "")), document.body.innerText), language);
   if (language === "en") {
     expect(text.replaceAll("தமிழ்", ""), name).not.toMatch(/[\u0B80-\u0BFF]/);
   } else {
     // Names that stay in English letters: the app, sample people and firms, phone makes, and GSTIN,
     // HSN, job worker codes such as JW1, and the units, which were named in English when this company was made.
-    const names = /LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\/\d\d-\d\d\/\d{4}|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|Chrome|Android|Windows|Linux|Mac/g;
+    const names = /http:\/\/127\.0\.0\.1:3100|LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\/\d\d-\d\d\/\d{4}|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|Chrome|Android|Windows|Linux|Mac/g;
     // The log keeps the main name of a record, also on a Tamil screen. The other screens must show the Tamil name.
     const logged = /^activity-lists|-history$/.test(name) ? /Pin 10|Rod 10|Plating|Typed wrong/g : "";
     expect(text.replace(names, "").replace(logged, "").match(/[A-Za-z]{2,}/g) ?? [], name).toEqual([]);
@@ -365,6 +390,71 @@ for (const language of ["en", "ta"] as const) {
     await speak(accountant, language);
     await look(accountant, "accountant-matched-history", entry);
     await look(page, "activity-lists-matching", "/settings/activity");
+  });
+}
+
+for (const language of ["en", "ta"] as const) {
+  test(`every alert screen (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: accountant } = await join(browser, page, "Accountant", "Selvi");
+    await join(browser, page, "Job worker", "Murugan");
+    const speak = (one: Page, to: string) => one.context().addCookies([{ name: "lang", value: to, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path: string) => {
+      await one.goto(path);
+      for (const summary of await one.locator("summary").all()) await summary.click();
+      await check(one, language, name, project);
+    };
+    await speak(page, language);
+    await look(page, "home-nothing-out", "/");
+    await look(page, "alerts-empty", "/alerts");
+    await look(page, "menu", "/menu");
+    await look(page, "limits", "/settings/limits");
+
+    // Past its limit, near it, late, and not late. Kumar Works has no mobile number.
+    await speak(page, "en");
+    await makeLists(page, "Kumar Works");
+    const sent = [];
+    for (const [firm, quantity, days] of [
+      ["Murugan Works", "100", { date: daysAgo(400), returnBy: daysAgo(380) }], ["Murugan Works", "24.5", { date: daysAgo(340) }],
+      ["Kumar Works", "60", { date: daysAgo(5), returnBy: daysAgo(1) }], ["Kumar Works", "7", { returnBy: daysAgo(-10) }],
+    ] as const) {
+      sent.push(await draftChallan(page, firm, quantity, days));
+      await issueChallan(page);
+    }
+    await page.goto("/receipts/new");
+    await page.getByRole("link", { name: /Murugan Works/ }).click();
+    await page.getByLabel("How did it come back?").selectOption({ label: "Good" });
+    await page.getByLabel("Quantity in KG").fill("30");
+    await page.getByRole("button", { name: "Save the entry" }).click();
+    await expect(page).toHaveURL(/\/receipts\/[\w-]{36}$/);
+
+    await speak(page, language);
+    await speak(accountant, language);
+    await look(page, "home-alerts", "/");
+    const [murugan, kumar] = await page.locator("main a[href^='/pending/']").evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+    await look(page, "alerts", "/alerts");
+    await expect(page.locator("main p.whitespace-pre-line")).toHaveCount(1); // the message for the firm that has a number
+    await page.request.post("/alerts/remind", { form: { jobWorkerId: murugan!.split("/").pop()! }, maxRedirects: 0 });
+    await look(page, "pending-reminded", murugan!);
+    await look(page, "pending-no-number", kumar!);
+    await look(page, "challan-past-limit-history", sent[0]!);
+    await look(accountant, "accountant-alerts", "/alerts");
+    await look(accountant, "accountant-home-alerts", "/");
+    await look(accountant, "accountant-menu", "/menu");
+
+    await page.goto("/settings/limits");
+    const form = page.locator("main section").first();
+    await form.locator("summary").click();
+    await form.locator("input[name=months]").fill("0");
+    await form.locator("form button").click();
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+    await check(page, language, "limits-error", project);
+    await form.locator("input[name=months]").fill("6");
+    await form.locator("form button").click();
+    await expect(form.getByRole("status").filter({ hasText: /./ })).toBeVisible();
+    await check(page, language, "limits-saved", project);
+    await look(page, "activity-lists-alerts", "/settings/activity");
   });
 }
 

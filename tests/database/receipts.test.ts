@@ -70,7 +70,7 @@ describe("what comes back", () => {
     for (const quantity of ["40", "35.5"]) await match(owner, await saved([line("GOOD", quantity)]), id);
     expect(await balance(owner, id)).toMatchObject({ good: "75.5", pending: "24.5" });
     await saved([line("REJECTED", "4.5")]);
-    expect((await myGoods(me)).goods).toMatchObject([{ name: "Rod", pending: "20.000" }]);
+    expect((await myGoods(me)).goods).toMatchObject([{ name: "Rod", pending: "20" }]);
     expect(await stock(owner)).toEqual({ "STORE Rod GOOD": "-24.5", "STORE Rod REJECTED": "4.5", "JOB_WORKER Rod GOOD": "20" });
   });
 

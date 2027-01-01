@@ -50,7 +50,7 @@ describe("the job worker confirms", () => {
     expect((await history(owner, id))[0]).toMatchObject({ action: "challan.confirm", who: "Worker", after: { differences: [] } });
     const home = await myGoods(me);
     expect(home.toConfirm).toEqual([]);
-    expect(home.goods).toEqual([{ name: "Pin", nameTa: null, unit: "PCS", pending: "480.000", since: day("2026-04-01") }, { name: "Rod", nameTa: null, unit: "KG", pending: "100.000", since: day("2026-04-01") }]);
+    expect(home.goods).toEqual([{ name: "Pin", nameTa: null, unit: "PCS", pending: "480", since: day("2026-04-01") }, { name: "Rod", nameTa: null, unit: "KG", pending: "100", since: day("2026-04-01") }]);
   });
 
   test("a different quantity marks a dispute; both numbers stay and no stock moves", async () => {
@@ -245,7 +245,7 @@ describe("keeping records apart", () => {
     const { me, sent, issued, input } = await sentGoods();
     await sent({ challanDate: day("2026-04-20") });
     await issued(input("7")); // for another job worker
-    expect((await myGoods(me)).goods).toMatchObject([{ name: "Pin", pending: "960.000", since: day("2026-04-01") }, { name: "Rod", pending: "200.000" }]);
+    expect((await myGoods(me)).goods).toMatchObject([{ name: "Pin", pending: "960", since: day("2026-04-01") }, { name: "Rod", pending: "200" }]);
   });
 });
 

@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [matching rules](../prisma/migrations/20270101000600_module7_matching/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [matching rules](../prisma/migrations/20270101000600_module7_matching/migration.sql), [limit and alert rules](../prisma/migrations/20270101000700_module8_deadlines/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -196,6 +196,26 @@ What the log for the study holds:
 
 The export without names is part of module 9.
 
+### Dashboard, return limits and reminders (module 8)
+
+Two dates are kept apart. The **expected date** is what the two firms agreed, and goods after it are "late". The **return limit** comes from the GST rules for job work, and the owner can change it. An accountant must confirm the limits.
+
+| Rule | How it is kept |
+|---|---|
+| Nothing can be out of date | What is out, its age and its limit are worked out when someone looks. There is no nightly job that could fail |
+| The last day | One day before the anniversary: sent on 1 January with 12 months, back by 31 December. The day in India counts |
+| Goods straight from a supplier | The limit counts from the day on which the job worker received them. Until they confirm, it counts from the challan date, which is earlier, and the screen says so |
+| A changed limit | Is a new row with "for goods sent on or after". Goods follow the row with the latest such day. Of two rows with the same day, the one saved last counts. Old rows stay visible and are never changed |
+| Who may change it | Only an owner who is signed in. The database checks it. A page that was open before someone else's change is refused |
+| Close to the limit | From the first alert day on (60 days before, unless the owner changes it). Each later alert day, such as 30 and 7, makes a new reminder due |
+| What a job worker has | Goods that came back are gone from there at once, also before a person matches them. Goods kept without a challan are not counted, because they belong to no challan |
+| Different units | Are never added. 100 KG and 480 PCS stay two lines |
+| The order | Past the limit first, then close to it, then late, then the oldest |
+| WhatsApp reminder | A link that opens the chat with the message typed in. A person presses send. Every opening is logged with its message. There is no paid service, and LOOPLOG cannot know if it was sent |
+| What the message asks for | Only what is late or close to its limit, if there is any. Otherwise all goods with them. Never goods that already came back. It names the first limit that is near, but no date when something is past its limit |
+| Its language | The language of the job worker, set in the list of job workers. A link to the app is added only if they have a login |
+| A job worker sees no limits and no alerts | They see their goods, and the expected date on the challan |
+
 ## 2. Permissions
 
 | Action | Owner | Store | Job worker | Accountant |
@@ -222,7 +242,9 @@ The export without names is part of module 9.
 | 2 | Accept invite (press a button; opening the link does nothing) | `/invite#code` | Invited person |
 | 3 | Create company | `/setup` | New owner |
 | 4 | Choose company (only if in several) | `/choose-company` | All |
-| 5 | Dashboard: pending by job worker, age, overdue | `/` | Owner, store, accountant |
+| 5 | Dashboard: what needs attention, and pending by job worker with age and overdue | `/` | Owner, store, accountant |
+| 24 | Goods with one job worker, by challan, with the reminder | `/pending/[jobWorkerId]` | Owner, store, accountant |
+| 25 | Menu: everything that is not used many times a day | `/menu` | Owner, store, accountant |
 | 6 | Job worker home: goods to confirm, goods with me | `/` | Job worker |
 | 7 | Challan list and filters | `/challans` | All (own for job worker) |
 | 8 | New or draft challan | `/challans/new`, `/challans/[id]/edit` | Owner, store |
@@ -233,16 +255,16 @@ The export without names is part of module 9.
 | 13 | Inward detail, correction, cancelling, photos | `/receipts/[id]` | All (own for job worker) |
 | 14 | Matching: job workers with unmatched returns | `/matching` | Owner, store |
 | 15 | Matching: suggestions, reasons, approve, choose, or keep without a challan | `/matching/[jobWorkerId]` | Owner, store |
-| 16 | Alerts, with WhatsApp button | `/alerts` | Owner, store, accountant |
+| 16 | Alerts, with WhatsApp button for owner and store | `/alerts`, `/alerts/remind` | Owner, store, accountant |
 | 17 | Items with standard conversions, units, processes | `/masters/items`, `/masters/units`, `/masters/processes` | Owner, store; accountant can read |
 | 18 | Job workers | `/masters/job-workers` | Owner, store; accountant can read |
 | 19 | Excel import: upload, preview errors, confirm | `/import` | Owner, store |
 | 20 | Accountant report and Excel export | `/reports` | Owner, store, accountant |
-| 21 | Settings: company, people (invites, lost phones, removal), deadline rules, matching method, research export | `/settings/*` | Owner |
+| 21 | Settings: company, people (invites, lost phones, removal), return limits (`/settings/limits`), matching method, research export | `/settings/*` | Owner |
 | 23 | My account: change password, log out | `/account` | All |
 | 22 | Activity log | `/settings/activity` | Owner |
 
-Layout is designed for a 360 px phone first: large buttons, number keypad for quantities, bottom navigation.
+Layout is designed for a 360 px phone first: large buttons, number keypad for quantities, and the menu at the bottom, near the thumb. On a wide screen the menu is on top.
 
 ## 4. Folder structure
 
@@ -257,8 +279,8 @@ looplog/
   src/
     app/
       (auth)/               login, invite, setup, choose-company
-      (app)/                dashboard, challans, receipts, matching, alerts,
-                            masters, import, reports, settings
+      (app)/                dashboard, pending, challans, receipts, matching,
+                            alerts, menu, masters, import, reports, settings
                             also q/[token] (QR address), photos and the challan PDF
       api/                  health check, Excel downloads
     modules/                business logic, one folder per area
@@ -345,6 +367,8 @@ For the log, `matchAll` runs all three on the same input and gives the engine ve
 | Deadline clock | Starts on the challan date. If goods went straight from a supplier, it starts when the job worker received them |
 | Last safe date | One day before the anniversary, the cautious reading. Accountant to confirm |
 | Editing a deadline rule | Adds a new version with a "goods sent on or after" date; old versions stay visible |
+| Alert days | 60, 30 and 7 days before the limit |
+| More time given by the GST Commissioner | Cannot be recorded for one challan yet. The alert stays until the goods are back |
 | Small remainders | A rounding remainder such as 0.016 kg stays pending until someone records it as process loss |
 | Rejected goods | Count as returned. Sending them for rework needs a new challan |
 | Unused material returned | Entered as good, as the same item that was sent |
@@ -384,6 +408,8 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | One company opening another's data | - | Every module | Module 1 onward |
 | 100 kg rod, 480 pieces and 4 kg scrap | Module 6 | Modules 0 and 5 | Module 5 |
 | Scrap kept by the job worker | Module 6 | Module 5 | Module 5 |
+| Age, late goods, limits changed by the owner, leap years, goods from a supplier | - | Module 8 | Module 8 |
+| Reminder: who may send it, what it asks for, never really sent by a test | - | Module 8 | Module 8 |
 | Confirmation, dispute, signed paper, two at once | - | Modules 0 and 4 | Module 4 |
 | One phone in two companies; login after a scan | - | Module 4 | Module 4 |
 | Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
@@ -419,6 +445,8 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 - In a PL/pgSQL `IF`, put a `CASE` in brackets, or the `IF` ends at the first `THEN` of the `CASE`.
 - Prisma 7.10.1 `migrate diff` prints nothing and reports success if the config has no database URL. Always check that its output is not empty.
 - Row security also applies to the table owner. A later migration that changes existing rows must lift `FORCE ROW LEVEL SECURITY` for that step and put it back, or it silently finds no rows.
+- The address that opens WhatsApp holds the whole message, and a Tamil letter takes nine characters in it. The message lists at most six items. A proxy in front of the app must allow an answer with long headers (16 KB is enough; the usual 4 KB is not).
+- A view reads as the person who made it, unless it says `security_invoker = true`. Without that, it shows the goods of every company. A test checks every view.
 - WhatsApp opens links to build a preview. An invite must be used only when a person presses the button, never when the page is opened.
 - An invite link can be forwarded. Whoever presses the button first is signed in, so the page shows the job worker's name and the owner sees which phone was signed in and can log it out.
 - Tamil text is drafted by Claude and needs checking by a fluent Tamil speaker who knows shop-floor words.

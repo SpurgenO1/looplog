@@ -76,7 +76,9 @@ In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE
 | Job worker | 00000 00013, by the one-time link that `db:seed` prints | SAMPLE Kaveri Fasteners |
 | Owner | 00000 00002 | SAMPLE Vaigai Tools |
 
-Each sample company has four items (rod, pin, rod scrap and a cutting die), one rule (1 PCS of pin uses 0.2 KG of rod), two processes, one or two job workers, two issued challans and one draft. On one of the challans of SAMPLE Kaveri Fasteners, the job worker counted 195 of 200 pins, so there is a difference to look at. Of the same pins, 150 good and 3 rejected came back, as a sample inward entry. It waits to be matched: open "Match returned goods" on the home page.
+Each sample company has five items (rod, pin, rod scrap, a cutting die and a plating jig), one rule (1 PCS of pin uses 0.2 KG of rod), two processes, one or two job workers, four issued challans and one draft. On one of the challans of SAMPLE Kaveri Fasteners, the job worker counted 195 of 200 pins, so there is a difference to look at. Of the same pins, 150 good and 3 rejected came back, as a sample inward entry. It waits to be matched: press "Inward entries to match" on the home page.
+
+Two of the challans are for the alerts. A plating jig at Sample Platers should have come back three days before you first ran the command. 40 KG of rod at Sample Turning Works was sent about 11 months earlier, so its limit of 12 months is near. Sample Platers has a mobile number, so you can open a reminder. The number is made up: put your own number in the list of job workers to see the message in a real chat. Sample Turning Works has none, so the app asks for it.
 
 The sample challans and the inward entry are added once. If you issue, match, cancel, correct or delete them, they stay that way.
 

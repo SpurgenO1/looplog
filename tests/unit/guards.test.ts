@@ -14,10 +14,22 @@ test.each(files("(app)/**/confirm/page.tsx"))("%s is for job workers only", (fil
   expect(read(file)).toContain("await requireMember(JOB_WORKERS)");
 });
 
-test.each(files("(app)/**/route.ts"))("%s checks login, company and role first, and only gives something out", (file) => {
+const REMIND = "(app)/alerts/remind/route.ts"; // the only address, apart from the actions, that saves something
+test.each(files("(app)/**/route.ts").filter((file) => file !== REMIND))("%s checks login, company and role first, and only gives something out", (file) => {
   const [before, body] = read(file).split(/export async function GET\(.*\{$/m);
   expect(body!.split("\n")[1]).toMatch(/^ {2}const me = await requireMember\((EVERYONE|READERS|STAFF|OWNER_ONLY)\);$/);
   expect(before + body!).not.toMatch(/^export /m);
+});
+
+test("opening a reminder is for staff only, and not for other websites", () => {
+  const [before, body] = read(REMIND).split(/export async function POST\(.*\{$/m);
+  expect(body!.split("\n")[1]).toBe("  const me = await requireMember(STAFF);");
+  expect(body).toContain('if (site && site !== "same-origin") return new Response(null, { status: 403 });');
+  expect(before + body!).not.toMatch(/^export /m);
+});
+
+test.each(["(app)/alerts/page.tsx", "(app)/pending/[jobWorkerId]/page.tsx", "(app)/menu/page.tsx"])("%s is closed to job workers", (file) => {
+  expect(read(file)).toContain("await requireMember(READERS)");
 });
 
 test.each(files("(app)/{challans,receipts}/**/{new,edit}/page.tsx"))("%s is for staff only", (file) => {

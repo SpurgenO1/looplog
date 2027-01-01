@@ -16,7 +16,9 @@ import { isId } from "@/lib/form";
 import { readLog } from "@/modules/audit";
 import { EVERYONE, requireMember, STAFF } from "@/modules/auth/current";
 import { findChallan, fingerprint, type Line } from "@/modules/challan/read";
+import { lastDaysOf } from "@/modules/dashboard";
 import { returnsOfChallan } from "@/modules/matching/work";
+import { LastDayWords } from "../../alerts/marks";
 import { cancel, correct, dropDraft, dropPhoto, issue, storePhoto, storeReturnDate } from "../actions";
 import { ArrivalBox } from "./arrival-box";
 
@@ -25,10 +27,11 @@ const PARTS = ["good", "scrap", "rejected", "processLoss", "short"] as const;
 export default async function ChallanPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireMember(EVERYONE);
   const { id } = await params;
-  const { challan, history, returns } = await inCompany(me.actor, async (tx) => ({
+  const { challan, history, returns, lastDays } = await inCompany(me.actor, async (tx) => ({
     challan: isId(id) ? await findChallan(tx, { id }) : null,
     history: isId(id) && me.role !== "JOB_WORKER" ? (await readLog(tx, 1, id)).rows : [],
     returns: isId(id) && me.role !== "JOB_WORKER" ? await returnsOfChallan(tx, id) : null,
+    lastDays: isId(id) && me.role !== "JOB_WORKER" ? await lastDaysOf(tx, id) : null,
   }));
   if (!challan) notFound();
   const language = await getLocale();
@@ -79,6 +82,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
           const { balance } = line;
           const corrected = balance && balance.sent !== line.quantity;
           const back = returns?.get(line.id) ?? [];
+          const lastDay = lastDays?.get(line.id);
           return (
             <li key={line.id} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
               <h3 className="text-lg font-bold">{name(line)}</h3>
@@ -90,6 +94,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
                 ))}
                 {balance && <div><dt className="text-ink-soft">{t("pending")}</dt><dd className="text-lg font-semibold">{showQuantity(balance.pending)} {line.unit}</dd></div>}
               </dl>
+              {lastDay && <p className="mt-2"><LastDayWords line={lastDay} /></p>}
               {corrected && <p className="mt-2">{t("onPaper", { quantity: showQuantity(line.quantity), unit: line.unit })}</p>}
               {line.taxableValue && <p className="mt-2 text-ink-soft">{t("taxable", { value: formatQuantity(line.taxableValue, 2) })}</p>}
               {back.length > 0 && (

@@ -11,7 +11,10 @@
     "home": "Home",
     "account": "My account",
     "inward": "Inward",
-    "returned": "Goods given back"
+    "returned": "Goods given back",
+    "challans": "Challans",
+    "alerts": "Alerts",
+    "menu": "Menu"
   },
   "roles": {
     "OWNER": "Owner",
@@ -81,9 +84,7 @@
     "processes": "Processes",
     "processesHelp": "Plating, cutting, turning",
     "settings": "Company",
-    "soon": "Return dates, reminders and reports are not ready yet.",
-    "challans": "Challans",
-    "challansHelp": "What went out, and what is still out",
+    "soon": "Reports and Excel files are not ready yet.",
     "myChallans": "My challans",
     "work": "Work",
     "toConfirm": "Goods to confirm",
@@ -92,11 +93,14 @@
     "goodsHere": "Goods with you",
     "noGoods": "No goods with you now.",
     "since": "Oldest challan: {day}",
-    "differences": "Challans with a different quantity: {count}",
-    "receipts": "Inward entries",
-    "receiptsHelp": "What came back: good, scrap, rejected or short",
     "matching": "Match returned goods",
-    "matchingHelp": "Say which challan they belong to"
+    "matchingHelp": "Say which challan they belong to",
+    "menu": "Menu",
+    "limits": "Return limits",
+    "limitsHelp": "By when goods must come back, and when to warn you",
+    "mine": "You",
+    "account": "My account",
+    "accountHelp": "Change your password, or log out"
   },
   "people": {
     "title": "People and phones",
@@ -243,6 +247,12 @@
         "unmatch": "Took back a match of goods from {name}",
         "keep": "Kept {quantity} of {source} from {name} without a challan",
         "reopen": "Kept goods from {name} wait for a challan again: {source}"
+      },
+      "deadline": {
+        "change": "Changed the return limit for goods sent on or after {day}: {goods}"
+      },
+      "reminder": {
+        "open": "Opened a WhatsApp reminder for {name}"
       }
     },
     "yes": "Yes",
@@ -266,7 +276,9 @@
       "quantity": "Quantity sent",
       "expectedReturnDate": "Expected back on",
       "keepsScrap": "Scrap is usually kept by the job worker",
-      "suggestionMethod": "How challans are suggested"
+      "suggestionMethod": "How challans are suggested",
+      "months": "Return limit",
+      "alertDays": "Alerts, days before"
     },
     "takenBack": "taken back"
   },
@@ -774,7 +786,10 @@
     "nothingChosen": "Choose a challan for at least one item, or keep the goods without a challan.",
     "matchTooMuch": "This is more than what came back.",
     "matchMoreThanOut": "This is more than what is still out on that challan.",
-    "explanationMissing": "Write why these goods stay without a challan."
+    "explanationMissing": "Write why these goods stay without a challan.",
+    "monthsWrong": "Enter whole months from 1 to 120, or choose “No return limit”.",
+    "alertDaysWrong": "Enter 1 to 5 whole numbers from 1 to 365, such as 60, 30, 7.",
+    "limitChanged": "Someone changed this limit just now. Load the page again and look at it."
   },
   "missing": {
     "title": "You cannot open this page",
@@ -824,5 +839,82 @@
     "37": "Andhra Pradesh",
     "38": "Ladakh",
     "97": "Other territory"
+  },
+  "out": {
+    "title": "Goods with job workers",
+    "empty": "No goods are out now.",
+    "attention": "Needs attention",
+    "calm": "Nothing needs attention now.",
+    "count": "{label}: {count}",
+    "tiles": {
+      "passed": "Challans past the return limit",
+      "near": "Challans close to the return limit",
+      "late": "Late challans",
+      "differs": "Challans with a different quantity",
+      "toMatch": "Inward entries to match"
+    },
+    "marks": {
+      "passed": "Past the return limit",
+      "near": "Close to the return limit",
+      "late": "Late",
+      "toMatch": "Goods to match"
+    },
+    "item": "{quantity} {unit} {item}",
+    "quantity": "{quantity} {unit}",
+    "oldest": "Oldest challan: {day} ({age, plural, =0 {today} one {# day ago} other {# days ago}})",
+    "sent": "{day} ({age, plural, =0 {today} one {# day ago} other {# days ago}})",
+    "expected": "Expected back on {day}",
+    "late": "Expected back on {day}: {count, plural, one {# day} other {# days}} late",
+    "limit": "Return limit: {day}",
+    "limitNear": "Return limit: {day}, {count, plural, =0 {the last day is today} one {# day left} other {# days left}}",
+    "limitPassed": "The return limit was {day}",
+    "noLimit": "No return limit",
+    "notConfirmed": "Counted from the challan date, because the job worker has not confirmed these goods yet.",
+    "cameBack": "{quantity} {unit} of this item came back and is not matched yet.",
+    "match": "Match to challans",
+    "with": "Goods with {name}",
+    "byChallan": "By challan",
+    "seeAll": "See all goods with them",
+    "alerts": "Alerts",
+    "alertsHelp": "Goods that are late, and goods close to their return limit or past it.",
+    "limitHelp": "The return limit is the last day for goods to come back from job work."
+  },
+  "reminder": {
+    "open": "Remind on WhatsApp",
+    "again": "Remind again on WhatsApp",
+    "preview": "See the message",
+    "help": "WhatsApp opens with this message. You can change it there, and nothing is sent until you press send. LOOPLOG knows only that WhatsApp was opened.",
+    "last": "Last reminder: {time}, {who}",
+    "never": "No reminder yet.",
+    "due": "Time to remind again",
+    "nothing": "Everything came back, so there is nothing to ask for. Match it to the challans.",
+    "noPhone": "Add a mobile number to send a reminder",
+    "message": {
+      "hello": "Hello {worker}. This is {company}.",
+      "still": "These goods are still with you:",
+      "item": "{quantity} {unit} {item} ({challans})",
+      "challan": "{number}, {day}",
+      "moreChallans": "and {count} more",
+      "moreItems": "and {count} more items",
+      "by": "Please send them back by {day}.",
+      "soon": "Please send them back, or tell us when they will come.",
+      "list": "Your list: {link}"
+    }
+  },
+  "limits": {
+    "help": "The first limits are 1 year for material, 3 years for machines, and none for moulds, dies, jigs, fixtures and tools. Change them only if the rule changes.",
+    "months": "{count, plural, one {# month} other {# months}}",
+    "none": "No return limit",
+    "since": "Goods sent on or after {from}",
+    "between": "Goods sent from {from} to {to}",
+    "alerts": "Alerts {days} days before",
+    "change": "Change this limit",
+    "monthsLabel": "Months",
+    "monthsHint": "With 12 months, goods sent on 1 January must be back by 31 December.",
+    "alertsLabel": "Alerts: how many days before",
+    "alertsHint": "Up to 5 numbers, such as 60, 30, 7.",
+    "fromLabel": "For goods sent on or after",
+    "fromHint": "Goods sent before this day keep the limit that they have now.",
+    "save": "Save this limit"
   }
 }

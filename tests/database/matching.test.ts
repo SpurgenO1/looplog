@@ -8,6 +8,7 @@ import { changeMethod, readMethod } from "@/modules/company";
 import { keepWithoutChallan, openAgain, readPicks, saveMatches, takeBackMatch, type Pick } from "@/modules/matching/decide";
 import { ENGINE_VERSION, METHODS } from "@/modules/matching/engine";
 import { countWaiting, listKept, listWaiting, matchesOfEntry, readWork, returnsOfChallan } from "@/modules/matching/work";
+import { entryChoices } from "@/modules/receipt/choices";
 import { cancelEntry, correctLine } from "@/modules/receipt/enter";
 import { readEntry } from "@/modules/receipt/read";
 import { admin, join, lib, newCompany, testNothingSecretIsStored } from "./login-setup";
@@ -61,7 +62,7 @@ describe("the required cases", () => {
       expect(await balance(owner, id)).toMatchObject({ pending });
     }
     expect(await balance(owner, id)).toEqual({ sent: "100", good: "75.5", scrap: "0", rejected: "0", processLoss: "0", short: "0", pending: "24.5" });
-    expect((await myGoods(me)).goods).toMatchObject([{ name: "Rod", pending: "24.500" }]); // the job worker sees the same as before the match
+    expect((await myGoods(me)).goods).toMatchObject([{ name: "Rod", pending: "24.5" }]); // the job worker sees the same as before the match
     expect(await countWaiting(owner)).toBe(0);
   });
 
@@ -93,6 +94,19 @@ describe("the required cases", () => {
     expect([await countWaiting(owner), await listWaiting(owner), await waiting(entry)]).toEqual([0, [], undefined]);
     expect(await listKept(owner, jobWorkerId)).toMatchObject([{ receiptId: entry, quantity: "4", unit: "KG", name: "Rod", note: "their own rod, sent by mistake" }]);
     expect((await decisions(owner)).map(({ type, note, kept }) => [type, note, kept])).toEqual([["ACCEPTED", null, null], ["EXCESS_KEPT", "their own rod, sent by mistake", "4"]]);
+  });
+
+  test("an extra that stays without a challan does not make later goods look returned", async () => {
+    const { owner, me, jobWorkerId, sent, saved, line, approve, keep } = await shop();
+    const entry = await saved([line("GOOD", "104")]);
+    const here = async (by: SignedIn) => (await myGoods(by)).goods.map((one) => one.pending);
+    const offered = async () => (await entryChoices(owner, jobWorkerId))!.items.find((item) => item.name === "Rod")!.held;
+    expect(await approve(entry)).toEqual(OK);
+    expect(await here(me)).toEqual([]);
+    await sent("50");
+    expect([await here(me), await offered()]).toEqual([["46"], "46"]); // the 4 may belong to the new challan
+    expect(await keep(entry, 0, "their own rod")).toEqual(OK);
+    expect([await here(me), await offered()]).toEqual([["50"], "50"]);
   });
 
   test("goods, scrap and short goods of one entry fill one challan", async () => {
@@ -215,13 +229,16 @@ describe("at the same moment", () => {
     const { owner, id, line, saved, waiting } = await shop();
     const { me: store } = await join(owner);
     const entries = [await saved([line("GOOD", "70")]), await saved([line("GOOD", "60")])];
-    const given = await Promise.all(entries.map(async (entryId) => ({ entryId, seen: (await waiting(entryId)).seen, requestId: randomUUID(), picks: null })));
+    const shown = await Promise.all(entries.map((entryId) => waiting(entryId)));
+    const offered = shown.map((entry) => entry.lines[0]!.suggestions.flatMap((one) => (one.openId ? [one.quantity] : [])));
+    expect(offered).toEqual([["70"], ["30"]]); // the second is offered what the first would leave
+    const given = shown.map(({ id: entryId, seen }) => ({ entryId, seen, requestId: randomUUID(), picks: null }));
     const results = await Promise.all([saveMatches(owner, given[0]!), saveMatches(store, given[1]!)]);
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     expect(results.find((result) => !result.ok)).toEqual(no("matchChanged"));
     const { good, pending } = (await balance(owner, id))!;
     expect(Number(good) + Number(pending)).toBe(100);
-    expect(["70", "60"]).toContain(good);
+    expect(good).toBe(offered[results.findIndex((result) => result.ok)]![0]); // either of them may be first
   });
 
   test("two people match returns of different goods: both are saved", async () => {

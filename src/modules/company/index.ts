@@ -28,7 +28,7 @@ export function readCompany(form: FormData): CompanyDetails | CompanyProblem {
   return company;
 }
 
-/** Return limits in months. The owner can add newer versions in module 8. */
+/** Return limits in months. The owner can change them in the settings (src/modules/deadline). */
 export const FIRST_DEADLINES: { goodsClass: GoodsClass; months: number | null }[] = [
   { goodsClass: "INPUT", months: 12 },
   { goodsClass: "CAPITAL_GOODS", months: 36 },

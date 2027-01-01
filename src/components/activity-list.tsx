@@ -11,7 +11,7 @@ import type { LineWords } from "@/modules/receipt/enter";
 
 const FIELDS = [
   "code", "name", "nameTa", "unit", "goodsClass", "hsn", "decimals", "phone", "address", "stateCode", "gstin", "language", "factor", "isActive",
-  "quantity", "expectedReturnDate", "keepsScrap", "suggestionMethod",
+  "quantity", "expectedReturnDate", "keepsScrap", "suggestionMethod", "months", "alertDays",
 ] as const;
 
 /** Who did what, and when. The names are those of that time. */
@@ -28,6 +28,7 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
     if (method) return t(`matching.methods.${method}`);
     const day = field === "expectedReturnDate" && readDay(text(value));
     if (day) return showDay(language, day);
+    if (field === "months") return typeof value === "number" ? t("limits.months", { count: value }) : t("limits.none");
     if (field === "language") return value === "en" ? "English" : "தமிழ்";
     return text(value);
   };
@@ -36,10 +37,14 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
     if (!known) return action;
     const detail = { ...after, ...before, ...(after.factor ? after : {}) }; // the name as it was then
     const role = EVERYONE.find((name) => name === detail.role);
+    const goodsClass = GOODS_CLASSES.find((name) => name === detail.goodsClass);
+    const from = readDay(text(detail.from));
     return t(`activity.action.${known}`, {
       name: text(detail.name),
       phone: showPhone(text(detail.phone)),
       role: role ? t(`roles.${role}`) : "",
+      goods: goodsClass ? t(`goods.${goodsClass}`) : "",
+      day: from ? showDay(language, from) : "",
       code: text(detail.code),
       unit: text(detail.unit),
       factor: text(detail.factor),

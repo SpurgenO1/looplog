@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { copyAction, invite, join, logIn, newPage, PASSWORD, person, query, startCompany } from "./helpers";
 
-const OWNER_PAGES = ["/settings/people", "/settings/people/invite", "/settings/company", "/settings/activity"];
+const OWNER_PAGES = ["/settings/people", "/settings/people/invite", "/settings/company", "/settings/limits", "/settings/activity"];
 
 test("an owner starts a company, logs out and logs in again", async ({ page, context }) => {
   const { phone } = await startCompany(page);
   const cookie = (await context.cookies()).find((row) => row.name === "looplog_session")!;
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 
+  await page.getByRole("link", { name: "Menu" }).click();
   await page.getByRole("link", { name: "My account" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
@@ -40,7 +41,7 @@ test("a job worker logs in by link, and cannot open owner pages", async ({ page,
   await startCompany(page);
   const { page: phone } = await join(browser, page, "Job worker", "Murugan");
   await expect(phone.getByText("Job worker", { exact: true })).toBeVisible();
-  await expect(phone.getByRole("link", { name: "People and phones" })).toHaveCount(0);
+  await expect(phone.getByRole("navigation").getByRole("link")).toHaveText(["Home", "My challans", "Goods given back", "My account"]);
 
   for (const path of OWNER_PAGES) {
     const response = await phone.goto(path);
