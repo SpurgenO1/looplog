@@ -30,7 +30,7 @@ async function checksOf(file: string) {
   for (const part of readSql(file).split(/^(?=COMMIT;$)/m)) await client.query(part);
   return { checks: await readChecks(client), written: readSql(file).match(/^SELECT must(_fail)?\(/gm)?.length };
 }
-const later = await Promise.all([1, 2, 3, 4, 5, 7, 8].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
+const later = await Promise.all([1, 2, 3, 4, 5, 7, 8, 9].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
 
 function report(checks: Check[]) {
   test.each(checks)("$label", ({ ok, detail }) => {

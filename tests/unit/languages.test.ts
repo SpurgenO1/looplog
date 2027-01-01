@@ -58,7 +58,7 @@ test("times are Indian time, with Tamil words in Tamil", () => {
 
 describe("Tamil text", () => {
   test("has no English words left in it, apart from names", () => {
-    const names = /LOOPLOG|GSTIN|HSN|PCS|KG|MTR|LTR|SET|MB|JPEG|PNG|WebP|\{\w+\}/g;
+    const names = /LOOPLOG|GSTIN|HSN|PCS|KG|MTR|LTR|SET|MB|JPEG|PNG|WebP|\.xlsx|\{\w+\}/g;
     const english = [...flatten(ta)].filter(([, text]) => /[A-Za-z]/.test(plain(text).replace(names, "")));
     expect(english).toEqual([]);
   });

@@ -15,6 +15,11 @@ export async function dispatch(tx: Tx, me: Acting, challanLineId: string, correc
   });
 }
 
+/** Goods of many challan lines leave at once, each with the quantity of its paper. */
+export async function dispatchAll(tx: Tx, me: Acting, challanLineIds: string[]): Promise<void> {
+  await tx.stockMovement.createMany({ data: challanLineIds.map((challanLineId) => ({ companyId: me.companyId, kind: "DISPATCH", challanLineId, createdBy: me.membershipId })) });
+}
+
 /** The dispatch that counts now: not a reversal, and not reversed. */
 const standing = (tx: Tx, challanLineId: string) =>
   tx.stockMovement.findFirst({ where: { challanLineId, kind: "DISPATCH", reversesId: null, reversedBy: { is: null } }, select: { id: true } });

@@ -10,19 +10,21 @@ export const ACTIONS = [
   "item.create", "item.update", "conversion.create", "conversion.update",
   "unit.create", "unit.update", "process.create", "process.update",
   "job_worker.create", "job_worker.update",
-  "challan.create", "challan.update", "challan.delete", "challan.issue", "challan.correct", "challan.cancel", "challan.date",
+  "challan.create", "challan.update", "challan.delete", "challan.issue", "challan.correct", "challan.cancel", "challan.date", "challan.opening",
   "challan.confirm", "challan.differ", "challan.record", "challan.recordDiffer", "challan.settle",
   "photo.add", "photo.remove",
   "receipt.create", "receipt.correct", "receipt.cancel", "receipt.photo",
   "receipt.match", "receipt.unmatch", "receipt.keep", "receipt.reopen",
   "deadline.change", "reminder.open",
+  "import.items", "import.job_workers", "import.open_challans",
+  "export.report", "export.items", "export.job_workers", "export.research", "research.on", "research.off",
   "sample.create",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
 type Entry = {
   action: Action;
-  entityType: "company" | "membership" | "invite" | "session_access" | "item" | "item_conversion" | "unit" | "process" | "job_worker" | "challan" | "receipt" | "deadline_rule";
+  entityType: "company" | "membership" | "invite" | "session_access" | "item" | "item_conversion" | "unit" | "process" | "job_worker" | "challan" | "receipt" | "deadline_rule" | "import_batch";
   entityId: string;
   before?: Prisma.InputJsonObject;
   /** Never put a password or a code here. The database refuses details with such names. */
@@ -30,9 +32,9 @@ type Entry = {
 };
 
 /** Saved in the same transaction as the change, so neither can exist without the other. */
-export async function log(tx: Tx, by: { companyId: string; membershipId: string }, entry: Entry): Promise<void> {
+export async function log(tx: Tx, by: { companyId: string; membershipId: string }, entries: Entry | Entry[]): Promise<void> {
   // createMany does not read the row back; a job worker may add to the log but not read it.
-  await tx.auditEvent.createMany({ data: [{ companyId: by.companyId, actorId: by.membershipId, ...entry }] });
+  await tx.auditEvent.createMany({ data: [entries].flat().map((entry) => ({ companyId: by.companyId, actorId: by.membershipId, ...entry })) });
 }
 
 export const PAGE_SIZE = 50;

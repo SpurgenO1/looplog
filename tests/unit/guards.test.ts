@@ -48,12 +48,28 @@ test.each(files("(app)/masters/**/page.tsx"))("%s is closed to job workers", (fi
   expect(read(file)).toMatch(file.endsWith("/new/page.tsx") ? /await requireMember\(STAFF\)/ : /await requireMember\(READERS\)/);
 });
 
+test.each(files("(app)/import/**/*.{tsx,ts}").filter((file) => /\/(page\.tsx|route\.ts)$/.test(file)))("%s is for staff only", (file) => {
+  expect(read(file)).toContain("await requireMember(STAFF)");
+});
+
+test.each([...files("(app)/reports/**/page.tsx"), ...files("(app)/reports/**/route.ts")])("%s is closed to job workers", (file) => {
+  expect(read(file)).toContain("await requireMember(READERS)");
+});
+
+test("the research file is for owners only", () => {
+  expect(read("(app)/settings/research/file/route.ts")).toContain("await requireMember(OWNER_ONLY)");
+});
+
+test.each(files("(app)/{reports,settings}/**/route.ts"))("%s refuses a download that another website started", (file) => {
+  expect(read(file)).toContain("fromElsewhere(request)");
+});
+
 test.each(files("(app)/**/actions.ts"))("every action in %s is wrapped in memberAction", (file) => {
   const exported = read(file).match(/^export (?!type ).*$/gm) ?? [];
   expect(exported.length).toBeGreaterThan(0);
   for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|STAFF|JOB_WORKERS|OWNER_ONLY), async /);
   if (file.includes("/settings/")) expect(read(file)).not.toMatch(/memberAction\((EVERYONE|STAFF)/);
-  if (/\/(masters|challans|receipts|matching)\//.test(file)) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
+  if (/\/(masters|challans|receipts|matching|import)\//.test(file)) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
   // Confirming is the one thing that a job worker may save.
   expect(exported.filter((line) => line.includes("(JOB_WORKERS,"))).toEqual(file.includes("/challans/") ? [expect.stringContaining("const confirm = ")] : []);
 });

@@ -37,6 +37,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
   const language = await getLocale();
   const t = await getTranslations("challans");
   const matching = await getTranslations("matching");
+  const excel = await getTranslations("excel");
   const receipts = await getTranslations("receipts");
   const { status, from, to } = challan;
   const canChange = STAFF.some((role) => role === me.role);
@@ -66,7 +67,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         {me.role === "JOB_WORKER" && <span className="ml-2">{from.name}</span>}
       </p>
       <ArrivalBox challan={challan} role={me.role} />
-      {!draft && (
+      {challan.source === "OPENING" ? <p className="mt-4 rounded-md border border-rule px-4 py-3">{excel("opening")}</p> : !draft && (
         <div className="mt-4 grid gap-1">
           <a href={`/challans/${id}/pdf`} target="_blank" className={`${issued && me.role === "JOB_WORKER" ? SECONDARY : PRIMARY} flex items-center justify-center`}>{t("pdf")}</a>
           <p className="text-ink-soft">{t("pdfHelp")}</p>

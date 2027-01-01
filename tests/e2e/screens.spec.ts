@@ -1,6 +1,6 @@
 // Every screen in both languages: fits a small phone, and has no text in the wrong language.
 import { expect, test, type Page } from "@playwright/test";
-import { accept, addItem, addRule, daysAgo, draftChallan, invite, issueChallan, join, makeLists, newPage, query, startCompany } from "./helpers";
+import { accept, addItem, addRule, book, daysAgo, draftChallan, invite, issueChallan, join, makeLists, newPage, query, startCompany } from "./helpers";
 
 async function check(page: Page, language: "en" | "ta", name: string, project: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
@@ -42,7 +42,7 @@ async function check(page: Page, language: "en" | "ta", name: string, project: s
   } else {
     // Names that stay in English letters: the app, sample people and firms, phone makes, and GSTIN,
     // HSN, job worker codes such as JW1, and the units, which were named in English when this company was made.
-    const names = /http:\/\/127\.0\.0\.1:3100|LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\/\d\d-\d\d\/\d{4}|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|Chrome|Android|Windows|Linux|Mac/g;
+    const names = /http:\/\/127\.0\.0\.1:3100|LOOPLOG|English|GSTIN|Test Fasteners|Test Owner|1 Test Street, Coimbatore|Murugan Works|Kumar Works|Murugan|Selvi|Kumar|HSN|JW\/\d\d-\d\d\/\d{4}|JW\d|PCS|KG|MTR|LTR|SET|Pieces|Kilogram|Metre|Litre|Set|MB|\.xlsx|Excel|33AAPFU0939F1ZV|Chrome|Android|Windows|Linux|Mac/g;
     // The log keeps the main name of a record, also on a Tamil screen. The other screens must show the Tamil name.
     const logged = /^activity-lists|-history$/.test(name) ? /Pin 10|Rod 10|Plating|Typed wrong/g : "";
     expect(text.replace(names, "").replace(logged, "").match(/[A-Za-z]{2,}/g) ?? [], name).toEqual([]);
@@ -455,6 +455,104 @@ for (const language of ["en", "ta"] as const) {
     await expect(form.getByRole("status").filter({ hasText: /./ })).toBeVisible();
     await check(page, language, "limits-saved", project);
     await look(page, "activity-lists-alerts", "/settings/activity");
+  });
+}
+
+for (const language of ["en", "ta"] as const) {
+  test(`every Excel and report screen (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: accountant } = await join(browser, page, "Accountant", "Selvi");
+    const speak = (one: Page, to: string) => one.context().addCookies([{ name: "lang", value: to, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path?: string) => {
+      if (path) await one.goto(path);
+      const closed = one.locator("details:not([open]) > summary"); // one fewer after each press
+      while (await closed.count()) await closed.first().click();
+      await check(one, language, name, project);
+    };
+    const choose = async (name: string, kind: string, titles: string[], rows: Parameters<typeof book>[1]) => {
+      await page.goto(`/import/${kind}`);
+      await page.locator("input[type=file]").setInputFiles({ name: "2026.xlsx", mimeType: "application/octet-stream", buffer: titles.length ? book(titles, rows) : Buffer.from("?") });
+      await expect(page.getByText("2026.xlsx")).toBeVisible();
+      await page.locator("main form button").click();
+      await expect(page.locator("main [tabindex='-1']").getByText("2026.xlsx")).toBeVisible();
+      await look(page, name);
+    };
+    const add = async (name: string) => {
+      await page.locator("main form button").last().click();
+      await expect(page.getByRole("status").filter({ hasText: /./ })).toBeVisible();
+      await look(page, name);
+    };
+    const own = language === "ta" ? "தவறு" : "Wrong";
+    await speak(page, language);
+    await look(page, "import", "/import");
+    for (const kind of ["items", "job_workers", "open_challans"]) await look(page, `import-${kind}`, `/import/${kind}`);
+    await look(page, "reports-empty", "/reports");
+    await look(page, "research-off", "/settings/research");
+
+    await choose("import-not-excel", "items", [], []);
+    await choose("import-columns-missing", "items", ["Code", own], [["1", "2"]]);
+    await choose("import-items-wrong", "items", ["Code", "Name", "Unit", "Kind of goods", "HSN code", "In use", own], [
+      ["1", null, own, own, own, own, own], ["2", "x".repeat(200).replaceAll("x", "அ").slice(0, language === "ta" ? 200 : 0) || "9".repeat(200), "KG"], ["3", "Kumar", "KG"], ["3", "Kumar", "KG"],
+      ["4", { day: new Date() }, "KG"],
+    ]);
+    const items = ["Code", "Name", "Name in Tamil", "Unit", "Kind of goods", "HSN code"];
+    await choose("import-items-ready", "items", items, [["R1", "கம்பி", "கம்பி", "KG", null, "7214"], ["P1", "பின்", "பின்", "PCS", "Machine (capital goods)", null]].map((row) => (language === "ta" ? row.map((text) => text?.replace(/^[RP]1$/, "") ?? null) : ["", "Rod 10", "", ...row.slice(3)])).slice(0, language === "ta" ? 2 : 1));
+    await add("import-items-added");
+    await choose("import-items-nothing-new", "items", items.slice(1), [[language === "ta" ? "கம்பி" : "Rod 10", "", "KG", "", ""]]);
+    await choose("import-firms-wrong", "job_workers", ["Name", "Mobile number", "State", "GSTIN", "Language for messages", "Scrap"], [["Murugan Works", "123", own, "33", own, own], ["Kumar Works", "", "29", "33AAPFU0939F1ZV", "", ""]]);
+    await choose("import-firms-ready", "job_workers", ["Name", "Mobile number", "Address", "State", "Scrap"], [["Murugan Works", "9876543210", "12, 3", "33", "Kept by the job worker"]]);
+    await add("import-firms-added");
+
+    await speak(page, "en");
+    await page.goto("/masters/processes");
+    await page.getByLabel("Name, such as").fill("Plating");
+    await page.getByLabel("Name in Tamil").last().fill("முலாம்");
+    await page.getByRole("button", { name: "Add a process" }).click();
+    await expect(page.locator("main li")).toHaveCount(1);
+    await speak(page, language);
+    const item = language === "ta" ? "கம்பி" : "Rod 10";
+    const out = ["Challan number", "Challan date", "Job worker", "Item", "Work to be done", "Quantity still out", "Expected back on", "Taxable value"];
+    const before = (days: number) => ({ day: new Date(`${daysAgo(days)}T00:00:00Z`) });
+    await choose("import-out-wrong", "open_challans", out, [
+      ["12", before(-3), own, own, own, { number: "0" }, null, null], ["13", "31-02-2026", "Murugan Works", item, "Plating", "1.2345", null, own], ["1".repeat(17), before(9), "Murugan Works", item, "Plating", "5", before(10), null],
+      ["15", before(9), "Murugan Works", item, "Plating", "5", null, null], ["15", before(8), "Murugan Works", item, "Plating", "5", null, null],
+    ]);
+    await choose("import-out-ready", "open_challans", out, [["118", before(340), "Murugan Works", item, "Plating", { number: "62.5" }, before(300), { number: "5000" }]]);
+    await add("import-out-added-logged");
+    await look(page, "home-after-import", "/");
+    await page.goto("/challans");
+    await page.locator("main li a", { hasText: "118" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "118" })).toBeVisible();
+    await look(page, "opening-challan-history");
+
+    // Good, lost and kept scrap, and 10 KG more than was out.
+    await page.goto("/receipts/new");
+    await page.locator("main a[href*='jobWorker=']").first().click();
+    const line = (n: number) => page.locator("main fieldset").nth(n);
+    for (const [n, [outcome, quantity]] of [["GOOD", "60"], ["SCRAP", "2"], ["PROCESS_LOSS", "0.5"]].entries()) {
+      if (n > 0) await page.locator("main form button[type=button]").last().click();
+      await line(n).locator("select[name^=outcome]").selectOption(outcome!);
+      if (outcome === "SCRAP") {
+        await line(n).locator("select[name^=place]").selectOption("KEPT");
+        await line(n).locator("input[name^=value]").fill("150");
+        await line(n).locator("input[name^=note]").fill("100 + 50");
+      }
+      await line(n).locator("input[name^=quantity]").fill(quantity!);
+    }
+    await page.locator("main form button").last().click();
+    await expect(page).toHaveURL(/\/receipts\/[\w-]{36}$/);
+    await look(page, "reports", "/reports");
+    await look(page, "reports-too-much", "/reports?from=x&to=y&problem=tooMuch");
+    await speak(accountant, language);
+    await look(accountant, "accountant-reports", "/reports");
+    await look(accountant, "accountant-menu-reports", "/menu");
+    await page.goto("/settings/research");
+    await page.locator("main form button").click();
+    await expect(page.locator("main a[download]")).toBeVisible();
+    await look(page, "research-on");
+    for (const path of ["/reports/file", "/settings/research/file", "/reports/lists/items", "/reports/lists/job_workers"]) expect((await page.request.get(path)).status()).toBe(200);
+    await look(page, "activity-lists-excel", "/settings/activity");
   });
 }
 

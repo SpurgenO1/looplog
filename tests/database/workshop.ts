@@ -79,7 +79,8 @@ export async function returns() {
   const jobWorkerId = me.actor.jobWorkerId!;
   const { owner, rod, pin, units } = shop;
   const scrap = await shop.item("Rod scrap", "KG");
-  const sent = (quantity = "100", itemId = rod) => shop.issued(shop.input("1", { jobWorkerId, lines: [{ itemId, processId: shop.plating, quantity, taxableValue: null }] }));
+  const sent = (quantity = "100", itemId = rod, on = "2026-04-01") =>
+    shop.issued(shop.input("1", { jobWorkerId, challanDate: day(on), lines: [{ itemId, processId: shop.plating, quantity, taxableValue: null }] }));
   const line = (outcome: Outcome, quantity: string, more: Partial<LineInput> = {}): LineInput => ({
     n: 0, sourceItemId: rod, outcome, back: null, quantity, weighed: "", rule: "", statedChallanNumber: null, kept: false, agreedValue: null, note: null, ...more,
   });

@@ -17,6 +17,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "owner:reset": "tsx scripts/reset-owner.ts",
     "match:try": "tsx scripts/try-matching.ts",
+    "samples": "tsx samples/make.ts",
     "check": "npm run lint && npm run types && npm test",
     "lint": "eslint .",
     "types": "next typegen && tsc --noEmit",

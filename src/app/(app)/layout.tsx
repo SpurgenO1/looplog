@@ -21,7 +21,7 @@ export default async function MemberLayout({ children }: { children: React.React
     { icon: "challans", path: "/challans", label: t("nav.challans") },
     { icon: "inward", path: "/receipts", label: t("nav.inward"), also: ["/matching"] },
     { icon: "alerts", path: "/alerts", label: t("nav.alerts") },
-    { icon: "menu", path: "/menu", label: t("nav.menu"), also: ["/masters", "/settings", "/account"] },
+    { icon: "menu", path: "/menu", label: t("nav.menu"), also: ["/masters", "/settings", "/account", "/import", "/reports"] },
   ];
   return (
     <>

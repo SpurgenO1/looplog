@@ -3,6 +3,7 @@ import { appendFileSync } from "node:fs";
 import { expect, type Browser, type Page } from "@playwright/test";
 import pg from "pg";
 import { today, writeDay } from "../../src/lib/dates";
+import { type Cell, writeWorkbook } from "../../src/lib/xlsx/write";
 import { databaseUrl } from "../database/helpers";
 
 export const PASSWORD = "kaveri river 88";
@@ -125,6 +126,9 @@ export async function makeLists(page: Page, firm?: string) {
   await page.getByRole("button", { name: "Save job worker" }).click();
   await expect(page).toHaveURL("/masters/job-workers");
 }
+
+/** An Excel file with one sheet. */
+export const book = (titles: string[], rows: Cell[][]) => writeWorkbook([{ name: "Sheet1", columns: titles.map((title) => ({ title, width: 20 })), rows }]);
 
 /** A day before today in India, as a date field takes it. */
 export const daysAgo = (days: number) => writeDay(new Date(Date.parse(`${today()}T00:00:00Z`) - days * 24 * 60 * 60 * 1000));

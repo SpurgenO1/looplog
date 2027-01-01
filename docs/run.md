@@ -39,6 +39,8 @@ npm run db:seed
 
 Photos of challans and inward entries are saved in the `storage` folder, which is not in git. To keep them somewhere else, set `STORAGE_DIR` in `.env`. Back up this folder together with the database.
 
+Imported Excel files are not kept. The activity log has the name of the file and what was added.
+
 ## Every day
 
 | Command | What it does |
@@ -54,6 +56,7 @@ Photos of challans and inward entries are saved in the `storage` folder, which i
 |---|---|
 | `npm run check` | Lint, types, unit tests and database tests |
 | `npm run build` then `npm run test:e2e` | Browser tests, phone and desktop size |
+| `npm run samples` | Makes the sample Excel files in `samples/` again |
 | `npm run match:try` | Shows what the three matching methods suggest for made-up cases, and why. `npm run match:try -- 15` shows one case, and `npm run match:try -- 15 ta` gives the reasons in Tamil |
 
 Tests make their own temporary databases. They never touch your data. If the computer goes to sleep or runs on a low battery during the browser tests, some fail. Plug it in, then run `npx playwright test --last-failed`.
@@ -79,6 +82,13 @@ In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE
 Each sample company has five items (rod, pin, rod scrap, a cutting die and a plating jig), one rule (1 PCS of pin uses 0.2 KG of rod), two processes, one or two job workers, four issued challans and one draft. On one of the challans of SAMPLE Kaveri Fasteners, the job worker counted 195 of 200 pins, so there is a difference to look at. Of the same pins, 150 good and 3 rejected came back, as a sample inward entry. It waits to be matched: press "Inward entries to match" on the home page.
 
 Two of the challans are for the alerts. A plating jig at Sample Platers should have come back three days before you first ran the command. 40 KG of rod at Sample Turning Works was sent about 11 months earlier, so its limit of 12 months is near. Sample Platers has a mobile number, so you can open a reminder. The number is made up: put your own number in the list of job workers to see the message in a real chat. Sample Turning Works has none, so the app asks for it.
+
+For the Excel import, the folder `samples/` has four files with made-up rows. They fit SAMPLE Kaveri Fasteners. Use them in this order under Menu, "Import from Excel":
+
+1. `1-items.xlsx` under "Items"
+2. `2-job-workers.xlsx` under "Job workers"
+3. `3-goods-out.xlsx` under "Goods that are out now". One of its two challans is from 12 March 2026 and was expected on 30 March, so it is late at once. Its return limit is 11 March 2027
+4. `4-with-mistakes.xlsx` also under "Goods that are out now". It shows what is wrong, and adds nothing
 
 The sample challans and the inward entry are added once. If you issue, match, cancel, correct or delete them, they stay that way.
 

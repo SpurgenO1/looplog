@@ -38,13 +38,16 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
     const detail = { ...after, ...before, ...(after.factor ? after : {}) }; // the name as it was then
     const role = EVERYONE.find((name) => name === detail.role);
     const goodsClass = GOODS_CLASSES.find((name) => name === detail.goodsClass);
-    const from = readDay(text(detail.from));
+    const day = (value: unknown) => { const read = readDay(text(value)); return read ? showDay(language, read) : ""; };
     return t(`activity.action.${known}`, {
       name: text(detail.name),
       phone: showPhone(text(detail.phone)),
       role: role ? t(`roles.${role}`) : "",
       goods: goodsClass ? t(`goods.${goodsClass}`) : "",
-      day: from ? showDay(language, from) : "",
+      day: day(detail.from),
+      to: day(detail.to),
+      count: Number(detail.count ?? 0),
+      file: text(detail.file),
       code: text(detail.code),
       unit: text(detail.unit),
       factor: text(detail.factor),

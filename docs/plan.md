@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [matching rules](../prisma/migrations/20270101000600_module7_matching/migration.sql), [limit and alert rules](../prisma/migrations/20270101000700_module8_deadlines/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [matching rules](../prisma/migrations/20270101000600_module7_matching/migration.sql), [limit and alert rules](../prisma/migrations/20270101000700_module8_deadlines/migration.sql), [import and research rules](../prisma/migrations/20270101000800_module9_excel/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -60,7 +60,7 @@ Kept scrap:
 - counts as scrap in the balance rule, so it is not pending or short;
 - is never added to our store. The movement goes from the job worker's goods to the same job worker's scrap;
 - stores quantity, unit, and an optional agreed value or note;
-- has its own section in the accountant report (module 9), with "Confirm GST treatment with your accountant". The inward entry already shows that sentence.
+- has its own section in the accountant report, with "Confirm GST treatment with your accountant". The inward entry shows that sentence too.
 
 Each job worker has a usual choice. Staff can change it on each return.
 
@@ -123,10 +123,7 @@ A new company starts with PCS, KG, MTR, LTR and SET.
 
 The paper has the details listed in [Rule 55 of the CGST Rules](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule55_v1.00.html), in three marked copies. The app warns when the address, HSN code or taxable value is missing, but still lets the person issue it. It has no tax columns. Confirm GST treatment with your accountant.
 
-Left for later modules:
-
-- Module 9: goods that were already with job workers before the company started using LOOPLOG. They come in through the Excel import, not through a new challan.
-- Module 10: a backup must hold the database and the photo folder together.
+Left for module 10: a backup must hold the database and the photo folder together.
 
 ### Confirming what arrived (module 4)
 
@@ -194,7 +191,7 @@ What the log for the study holds:
 | `match_decision` | The person's choice for each line: `ACCEPTED` (exactly as shown), `CHANGED`, `MANUAL` (nothing was suggested), `LEFT_UNMATCHED` or `EXCESS_KEPT` |
 | `match_allocation` | Each quantity that was matched, or taken back |
 
-The export without names is part of module 9.
+An owner can allow an export of it without names. See [the research file](research-file.md).
 
 ### Dashboard, return limits and reminders (module 8)
 
@@ -215,6 +212,36 @@ Two dates are kept apart. The **expected date** is what the two firms agreed, an
 | What the message asks for | Only what is late or close to its limit, if there is any. Otherwise all goods with them. Never goods that already came back. It names the first limit that is near, but no date when something is past its limit |
 | Its language | The language of the job worker, set in the list of job workers. A link to the app is added only if they have a login |
 | A job worker sees no limits and no alerts | They see their goods, and the expected date on the challan |
+
+### Excel import, report and research file (module 9)
+
+**Import.** Three kinds: items, job workers, and goods that are out now.
+
+| Rule | How it is kept |
+|---|---|
+| Look first | The first press only checks the file and shows what would be added. The second press adds exactly that. If the file or the lists changed in between, it is checked again |
+| All or nothing | One mistake, and no row is added. Each mistake is shown with its row and column |
+| It only adds | A row that is in LOOPLOG already is left as it is, and is listed. An import never changes or deletes anything |
+| The same file | Is added once. The database refuses a second time |
+| Own files | Work too, when the first sheet has the same titles, in English or Tamil, in any order. Other columns are ignored and named |
+| Numbers and days | Quantities keep their exact decimals. "1,5" is refused, because it can mean two things. 05-04-2026 is 5 April |
+| Limits | 1000 rows and 2 MB for one file |
+| Text stays text | Nothing in a file is ever run as a formula, when we read it or when we write it |
+
+**Goods from before LOOPLOG** keep the number and the date of their old paper, so their return limit counts from the right day. Only what is still out is entered. They go through the same stock ledger: the movement comes from "opening" and not from the store, so the store does not go below zero. They cannot be printed, and a job worker is not asked to confirm them. The numbers that LOOPLOG gives itself skip numbers that an old paper already has.
+
+**Report.** It is counted from the movements, for any days up to today, for each job worker and item in its own unit:
+
+at the start + sent + out before LOOPLOG − good − scrap returned − scrap kept − rejected − process loss − short + extra = at the end
+
+- Everything counts on the day of its paper. A correction counts on the day of the paper that it corrects, so a past period can change. The report says so.
+- "Extra" is what was kept without a challan. It came back, but it was never sent, so it is added again.
+- At the end of today it is the same number as on the home page. A test checks this.
+- The Excel file also has every challan (cancelled ones too, so no number is missing), every returned line, every match with its days and the last day, kept scrap, and what is still open today.
+- It is not a GST return, and it says "Confirm GST treatment with your accountant".
+- Every download is in the activity log. Another website cannot start one.
+
+**Research file.** Off until an owner allows it. [What is in it](research-file.md).
 
 ## 2. Permissions
 
@@ -258,9 +285,9 @@ Two dates are kept apart. The **expected date** is what the two firms agreed, an
 | 16 | Alerts, with WhatsApp button for owner and store | `/alerts`, `/alerts/remind` | Owner, store, accountant |
 | 17 | Items with standard conversions, units, processes | `/masters/items`, `/masters/units`, `/masters/processes` | Owner, store; accountant can read |
 | 18 | Job workers | `/masters/job-workers` | Owner, store; accountant can read |
-| 19 | Excel import: upload, preview errors, confirm | `/import` | Owner, store |
+| 19 | Excel import: download the form, check the file, add | `/import`, `/import/[kind]` | Owner, store |
 | 20 | Accountant report and Excel export | `/reports` | Owner, store, accountant |
-| 21 | Settings: company, people (invites, lost phones, removal), return limits (`/settings/limits`), matching method, research export | `/settings/*` | Owner |
+| 21 | Settings: company, people (invites, lost phones, removal), return limits (`/settings/limits`), research file (`/settings/research`) | `/settings/*` | Owner |
 | 23 | My account: change password, log out | `/account` | All |
 | 22 | Activity log | `/settings/activity` | Owner |
 
@@ -276,16 +303,17 @@ looplog/
     migrations/             tables, then database rules
     seed.ts                 two sample companies (clearly fake data)
   messages/                 en.json, ta.json
+  samples/                  Excel files to try the import with
   src/
     app/
       (auth)/               login, invite, setup, choose-company
       (app)/                dashboard, pending, challans, receipts, matching,
                             alerts, menu, masters, import, reports, settings
                             also q/[token] (QR address), photos and the challan PDF
-      api/                  health check, Excel downloads
+      api/                  health check
     modules/                business logic, one folder per area
       auth/  company/  masters/  challan/  receipt/  ledger/
-      deadline/  dashboard/  reminder/  excel/  research/  audit/
+      deadline/  dashboard/  reminder/  excel/  report/  research/  audit/
       matching/
         engine/             pure code: no database, no Next.js
           types.ts          input, output, points and the Matcher interface
@@ -295,7 +323,7 @@ looplog/
           index.ts          picks the method by name
         work.ts             what waits, with the suggestions; only reads
         decide.ts           saves what a person decided, with the log for the study
-    lib/                    db (tenant wrapper), decimal, dates, i18n, storage
+    lib/                    db (tenant wrapper), decimal, dates, i18n, storage, xlsx (reads and writes Excel files)
     components/             shared UI
   tests/
     unit/                   fast, no database; the matching engine too
@@ -350,7 +378,7 @@ For the log, `matchAll` runs all three on the same input and gives the engine ve
 
 [matching.json](../tests/vectors/matching.json) has made-up cases with the answers of all three methods, worked out by hand. The tests use them, and a later study in Python can use the same file. `npm run match:try` prints them.
 
-**Research export.** Off until the owner consents. IDs become random codes that change with every export, dates shift by a random number of days per company, and names, phones, notes, photos and challan numbers are left out. This is pseudonymised, not perfectly anonymous: unusual quantities could still identify a firm.
+**Research export.** Off until the owner consents. IDs become random codes that change with every export, all dates move by a random number of weeks that also changes, and names, phones, notes, photos and challan numbers are left out. This is pseudonymised, not perfectly anonymous: unusual quantities could still identify a firm. [Each field is explained here](research-file.md).
 
 **Research warning.** A person who sees a suggestion tends to accept it. Approved matches are therefore not proof of the true match, and the paper must say so. The log records which method was shown, so this can be analysed.
 
@@ -372,6 +400,10 @@ For the log, `matchAll` runs all three on the same input and gives the engine ve
 | Small remainders | A rounding remainder such as 0.016 kg stays pending until someone records it as process loss |
 | Rejected goods | Count as returned. Sending them for rework needs a new challan |
 | Unused material returned | Entered as good, as the same item that was sent |
+| Goods from before LOOPLOG | Keep the old number and date. Not confirmed by the job worker, and not printed |
+| An imported number that a cancelled challan has | Is refused. Add a letter at the end |
+| Extra columns in an Excel file | Ignored, and named on the screen |
+| First period of the report | This financial year, from 1 April until today |
 | WhatsApp | Logged as "opened", because WhatsApp does not tell us whether it was sent |
 | PDF | Made by Chrome without a window, which draws Tamil letters correctly. One at a time, about a second each |
 | Prisma | 7.10.1, not the new 8.x |
@@ -410,6 +442,9 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | Scrap kept by the job worker | Module 6 | Module 5 | Module 5 |
 | Age, late goods, limits changed by the owner, leap years, goods from a supplier | - | Module 8 | Module 8 |
 | Reminder: who may send it, what it asks for, never really sent by a test | - | Module 8 | Module 8 |
+| Excel files of others: damaged, too big, formulas, old format, strange numbers | - | Module 9 | Module 9 |
+| The report adds up, and agrees with the home page | - | Module 9 | Module 9 |
+| The research file has nothing that names anyone | - | Module 9 | Module 9 |
 | Confirmation, dispute, signed paper, two at once | - | Modules 0 and 4 | Module 4 |
 | One phone in two companies; login after a scan | - | Module 4 | Module 4 |
 | Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
@@ -437,6 +472,7 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 - A phone number is not checked by SMS. Anyone who may open `/setup` can register any number, so an existing password is always asked before an account joins another company.
 - The limit per network address relies on the proxy in front of the app to report the address. In production, use a proxy that sets `X-Forwarded-For`, and HTTPS.
 
+- After a big import, PostgreSQL still believes that the tables are almost empty, and the home page took 12 seconds. The import now calls `learn_table_sizes()` at the end. A script that adds many rows in another way should do the same.
 - The PDF needs Chrome and a Tamil font on the computer that runs the app. Windows has both once Chrome is installed. A Linux server needs Chromium (`CHROME_PATH`) and the Noto Sans Tamil font, or Tamil prints as empty boxes. A unit test checks that a Tamil font is inside the PDF.
 - The QR code holds the address the app had when the PDF was opened. Set `APP_URL` before printing real challans, or a phone cannot open `localhost`.
 - A database check that runs when a transaction ends sees only what the signed-in person may see at that moment. The app keeps one person for a whole transaction. A test script that changes the person must run the check first (`SET CONSTRAINTS … IMMEDIATE`).
