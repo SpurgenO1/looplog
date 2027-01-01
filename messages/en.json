@@ -9,7 +9,9 @@
   "nav": {
     "label": "Main",
     "home": "Home",
-    "account": "My account"
+    "account": "My account",
+    "inward": "Inward",
+    "returned": "Goods given back"
   },
   "roles": {
     "OWNER": "Owner",
@@ -79,7 +81,7 @@
     "processes": "Processes",
     "processesHelp": "Plating, cutting, turning",
     "settings": "Company",
-    "soon": "Entering returns and matching them are not ready yet. They come in the next modules.",
+    "soon": "Matching returns to challans is not ready yet. Until then, a challan still shows returned goods as out.",
     "challans": "Challans",
     "challansHelp": "What went out, and what is still out",
     "myChallans": "My challans",
@@ -90,7 +92,9 @@
     "goodsHere": "Goods with you",
     "noGoods": "No goods with you now.",
     "since": "Oldest challan: {day}",
-    "differences": "Challans with a different quantity: {count}"
+    "differences": "Challans with a different quantity: {count}",
+    "receipts": "Inward entries",
+    "receiptsHelp": "What came back: good, scrap, rejected or short"
   },
   "people": {
     "title": "People and phones",
@@ -227,6 +231,12 @@
       },
       "sample": {
         "create": "Added sample data"
+      },
+      "receipt": {
+        "create": "Entered goods from {name}",
+        "correct": "Corrected an inward entry of {name}",
+        "cancel": "Cancelled an inward entry of {name}",
+        "photo": "Added a photo to an inward entry of {name}"
       }
     },
     "yes": "Yes",
@@ -248,8 +258,10 @@
       "reason": "Reason",
       "isActive": "In use",
       "quantity": "Quantity sent",
-      "expectedReturnDate": "Expected back on"
-    }
+      "expectedReturnDate": "Expected back on",
+      "keepsScrap": "Scrap is usually kept by the job worker"
+    },
+    "takenBack": "taken back"
   },
   "goods": {
     "INPUT": "Material or parts",
@@ -346,7 +358,9 @@
     "phoneHint": "For WhatsApp reminders. You can add it later.",
     "language": "Language for messages",
     "languageHint": "Reminders are written in this language.",
-    "loginHelp": "The owner gives login links, on the page People and phones."
+    "loginHelp": "The owner gives login links, on the page People and phones.",
+    "scrap": "What usually happens to the scrap?",
+    "scrapHint": "Staff can change it on each inward entry."
   },
   "challans": {
     "title": "Challans",
@@ -481,6 +495,85 @@
     "settleNote": "How was it settled?",
     "settle": "Close the difference"
   },
+  "receipts": {
+    "title": "Inward entries",
+    "titleYou": "Goods you gave back",
+    "add": "New inward entry",
+    "empty": "No inward entries yet.",
+    "emptyYou": "The company has not entered any goods from you yet.",
+    "search": "Job worker, item or number",
+    "searchYou": "Item or number",
+    "who": "Who brought the goods?",
+    "haveGoods": "They have your goods",
+    "noGoods": "They have none of your goods",
+    "noWorkers": "First add a job worker.",
+    "from": "Goods from {name}",
+    "changeWho": "Choose another job worker",
+    "date": "Date the goods came back",
+    "paper": "Number on their paper (if there is one)",
+    "paperNumber": "Number on their paper",
+    "paperRow": "Paper number {number}",
+    "source": "What did we send?",
+    "withThem": "With them now",
+    "otherItems": "Other items",
+    "held": "{item}: {quantity} {unit}",
+    "outcome": "How did it come back?",
+    "choose": "Choose",
+    "GOOD": "Good",
+    "SCRAP": "Scrap",
+    "KEPT_SCRAP": "Scrap, kept by the job worker",
+    "REJECTED": "Rejected",
+    "PROCESS_LOSS": "Process loss",
+    "SHORT": "Short",
+    "PROCESS_LOSS_HELP": "Used up by the work: burnt, cut or dissolved away. Nothing enters our store.",
+    "SHORT_HELP": "Missing, and it will not come. If it may still come, do not enter it here.",
+    "back": "What came back?",
+    "sameItem": "The same item: {item}",
+    "byRule": "With a rule",
+    "inUnit": "{item}, in {unit}",
+    "weighed": "{item} used up, in {unit}",
+    "weighedOnly": "Rule: 1 {unit} = {factor} {sourceUnit}. Fill this in only if you weighed it this time.",
+    "weighedNeeded": "There is no rule for this, so it must be weighed.",
+    "usesUp": "This uses up {quantity} {unit} of {item}.",
+    "place": "Where is the scrap?",
+    "RETURNED": "Returned to our store",
+    "KEPT": "Kept by the job worker",
+    "keptHint": "It counts as scrap, but does not enter our store. Confirm GST treatment with your accountant.",
+    "value": "Agreed value in ₹ (if you want)",
+    "lineNote": "Note about this scrap (if you want)",
+    "challan": "Our challan number, as they wrote it (if they did)",
+    "addLine": "Add scrap, rejects or another item",
+    "notes": "Notes (the job worker can see them)",
+    "check": "After this entry",
+    "left": "{item}: {quantity} {unit} still with the job worker",
+    "leftNone": "{item}: nothing left with the job worker",
+    "tooMuch": "{item}: {quantity} {unit} more than they have. If it really came, save it. It stays open until someone checks it.",
+    "save": "Save the entry",
+    "saveHint": "A saved entry cannot be edited, only corrected with a reason.",
+    "added": "Added to our store",
+    "notAdded": "Not added to our store",
+    "nothing": "Nothing",
+    "row": "{quantity} {unit} {item}: {outcome}",
+    "notMatched": "These goods are not matched to a challan yet, so the challan still shows them as out. Matching comes in the next modules.",
+    "enteredBy": "Entered by",
+    "usedUp": "{item} used up",
+    "ruleWas": "By rule: 1 {unit} = {factor} {sourceUnit}",
+    "wasWeighed": "Weighed this time",
+    "agreed": "Agreed value: ₹ {value}",
+    "noteIs": "Note: {note}",
+    "askAccountant": "Confirm GST treatment with your accountant.",
+    "written": "Challan number as they wrote it: {number}",
+    "notWritten": "They wrote no challan number.",
+    "correct": "Correct this line",
+    "correctHelp": "The old line is taken back and stays in the records. This one takes its place.",
+    "zeroHint": "Enter 0 if this did not come at all.",
+    "takenBack": "Corrected lines",
+    "takenBackAll": "Lines taken back",
+    "cancel": "Cancel this entry",
+    "cancelAsk": "Every line is taken back, so these goods count as still with the job worker. The entry stays on the list.",
+    "cancelYes": "Yes, cancel the entry",
+    "photoHint": "The goods, or the paper that came with them. The place where it was taken is removed from the photo. A photo cannot be removed later."
+  },
   "scan": {
     "title": "This challan is from {company}",
     "now": "You are now in {company}.",
@@ -576,7 +669,7 @@
     "photoMissing": "Choose a photo.",
     "photoTooBig": "This photo is larger than 10 MB. Choose a smaller one.",
     "photoWrong": "This file is not a photo that can be read. Use a JPEG, PNG or WebP photo.",
-    "tooManyPhotos": "A challan can have at most 10 photos.",
+    "tooManyPhotos": "There can be at most 10 photos here.",
     "choiceMissing": "Choose what you got.",
     "nothingDiffers": "These are the same quantities as sent. Change a number, or choose “Everything, as written”.",
     "lineReceivedWrong": "Enter the quantity as a number, such as 480 or 4.5. Enter 0 if none came.",
@@ -586,7 +679,16 @@
     "jobWorkerConfirmed": "The job worker already confirmed this on a phone. Staff cannot replace that.",
     "nothingSent": "Nothing was sent on this challan, so there is nothing to confirm.",
     "noteMissing": "Write how it was settled.",
-    "goodsArrived": "These goods were confirmed as received, so the challan cannot be cancelled. Correct the quantity instead."
+    "goodsArrived": "These goods were confirmed as received, so the challan cannot be cancelled. Correct the quantity instead.",
+    "outcomeMissing": "Choose how it came back: good, scrap, rejected, process loss or short.",
+    "weighedMissing": "There is no rule for this, so weigh it and enter how much was used up.",
+    "weighedWrong": "Enter the weighed quantity as a number above 0, such as 96 or 4.5, without commas.",
+    "ruleChanged": "The rule for this item was changed just now. Load the page again and check it.",
+    "tooLittle": "By the rule, this uses up less than can be counted. Weigh it, or enter more pieces together.",
+    "agreedValueWrong": "Enter the agreed value as rupees, such as 150 or 150.50, without commas.",
+    "entrySaved": "This entry was saved before, with other details. Open it from the list and correct it there.",
+    "entryTooLong": "An entry can have at most 50 items. Make a second entry.",
+    "nothingToCorrect": "Nothing is different yet. Change what is wrong."
   },
   "missing": {
     "title": "You cannot open this page",

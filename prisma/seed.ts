@@ -12,6 +12,7 @@ import { saveDraft } from "../src/modules/challan/drafts";
 import { issueChallan } from "../src/modules/challan/issue";
 import { fingerprint, readChallan } from "../src/modules/challan/read";
 import { DEADLINES_FROM, FIRST_DEADLINES } from "../src/modules/company";
+import { saveEntry, type LineInput } from "../src/modules/receipt/enter";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -155,6 +156,22 @@ async function addCount() {
   console.log(`${SAMPLES[0]!.name}: sample count added (195 of 200)`);
 }
 
+/** Some of the 200 pins came back: 150 good and 3 rejected. The 100 KG of rod stays out, for you to try. Added once. */
+async function addEntry({ base, name }: Sample) {
+  const me = { companyId: id(base), membershipId: id(base + 2), actor: { companyId: id(base), userId: id(base + 1) } };
+  const requestId = id(base + 70);
+  if (await inCompany(me.actor, (tx) => tx.receipt.count({ where: { clientRequestId: requestId } }))) return;
+  const challan = await inCompany(me.actor, (tx) => tx.challan.findFirst({ where: { clientRequestId: id(base + 62), status: "ISSUED" }, select: { number: true, jobWorkerId: true } }));
+  if (!challan) return; // you cancelled or deleted it
+  const line = (n: number, outcome: "GOOD" | "REJECTED", quantity: string): LineInput => ({
+    n, outcome, quantity, sourceItemId: id(base + 31), back: null, weighed: "", rule: "", statedChallanNumber: challan.number, kept: false, agreedValue: null, note: null,
+  });
+  const saved = await saveEntry(me, requestId, {
+    jobWorkerId: challan.jobWorkerId, receivedDate: daysAgo(2), workerDocNumber: "SAMPLE-1", notes: "Sample data, not a real return", lines: [line(1, "GOOD", "150"), line(2, "REJECTED", "3")],
+  });
+  console.log(`${name}: ${saved.ok ? "sample inward entry added (150 good and 3 rejected pins)" : `no sample inward entry (${saved.error})`}`);
+}
+
 type Login = { company: number; user: number; member: number; role: Role; name: string; phone: string; jobWorker?: number };
 const LOGINS: Login[] = [
   { company: 1000, user: 1001, member: 1002, role: "OWNER", name: "Sample Owner One", phone: "+910000000001" },
@@ -184,6 +201,7 @@ for (const sample of SAMPLES) await addChallans(sample);
 const passwordHash = await hashPassword(samplePassword);
 for (const login of LOGINS) await restoreLogin(login, passwordHash);
 await addCount();
+for (const sample of SAMPLES) await addEntry(sample);
 
 console.log("\nSample logins (this computer only)");
 for (const { role, name, phone } of LOGINS) {

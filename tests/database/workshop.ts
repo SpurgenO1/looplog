@@ -21,7 +21,7 @@ process.env.STORAGE_DIR = storage;
 afterAll(() => rmSync(storage, { recursive: true }));
 
 export const day = (text: string) => readDay(text)!;
-export const firm = (name: string): JobWorkerDetails => ({ code: "", name, phone: null, address: "2 Test Street", stateCode: "33", gstin: null, language: "ta", isActive: true });
+export const firm = (name: string): JobWorkerDetails => ({ code: "", name, phone: null, address: "2 Test Street", stateCode: "33", gstin: null, language: "ta", isActive: true, keepsScrap: false });
 
 export async function workshop() {
   const { owner } = await newCompany();
@@ -53,7 +53,7 @@ export async function workshop() {
     expect(await issue(owner, id)).toEqual({ ok: true });
     return id;
   };
-  return { owner, rod, pin, platers, plating: plating!.id, input, draft, issued, jobWorker };
+  return { owner, units, rod, pin, platers, plating: plating!.id, input, draft, issued, item, jobWorker };
 }
 export const issue = async (me: SignedIn, id: string) => issueChallan(me, id, fingerprint((await readChallan(me, id))!));
 export async function changeItem(me: SignedIn, id: string, change: { name?: string; isActive?: boolean }) {

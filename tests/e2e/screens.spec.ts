@@ -226,6 +226,79 @@ for (const language of ["en", "ta"] as const) {
   });
 }
 
+for (const language of ["en", "ta"] as const) {
+  test(`every inward screen (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: worker } = await join(browser, page, "Job worker", "Murugan");
+    const speak = (one: Page, to: string) => one.context().addCookies([{ name: "lang", value: to, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path?: string) => {
+      if (path) await one.goto(path);
+      const closed = one.locator("details:not([open]) > summary"); // one fewer after each press
+      while (await closed.count()) await closed.first().click();
+      await check(one, language, name, project);
+    };
+    await speak(page, language);
+    await speak(worker, language);
+    await look(page, "receipts-empty", "/receipts");
+    await look(worker, "worker-receipts-empty", "/receipts");
+    await speak(page, "en");
+    await makeLists(page);
+    await page.goto("/masters/items");
+    await page.getByRole("link", { name: /Rod 10/ }).click();
+    await addRule(page, "Pin 10 (I2)", "480", "96");
+    await expect(page.getByText("1 PCS of Pin 10 uses 0.2 KG").first()).toBeVisible();
+    await draftChallan(page, "Murugan Works");
+    await issueChallan(page);
+
+    await speak(page, language);
+    await look(page, "receipt-who", "/receipts/new");
+    await page.locator("main a[href*='jobWorker=']").first().click();
+    await expect(page.locator("main fieldset")).toHaveCount(1);
+    await page.locator("main form > button, main form button").last().click();
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+    await check(page, language, "receipt-new-error", project);
+    // Pins by the rule, scrap that is kept, and goods that are short.
+    const line = (n: number) => page.locator("main fieldset").nth(n);
+    const add = () => page.locator("main form button[type=button]").last().click();
+    await line(0).locator("select[name^=outcome]").selectOption("GOOD");
+    await line(0).locator("select[name^=back]").selectOption({ index: 1 });
+    await line(0).locator("input[name^=quantity]").fill("470");
+    await add();
+    await line(1).locator("select[name^=outcome]").selectOption("SCRAP");
+    await line(1).locator("select[name^=place]").selectOption("KEPT");
+    await line(1).locator("input[name^=quantity]").fill("3");
+    await line(1).locator("input[name^=value]").fill("150");
+    await line(1).locator("input[name^=note]").fill("100 + 50");
+    await add();
+    await line(2).locator("select[name^=outcome]").selectOption("SHORT");
+    await line(2).locator("input[name^=quantity]").fill("5");
+    await check(page, language, "receipt-new", project);
+    await page.locator("main form button").last().click();
+    await expect(page).toHaveURL(/\/receipts\/[\w-]{36}$/);
+    const path = new URL(page.url()).pathname;
+    await look(page, "receipt-history");
+    const wrong = page.locator("ol details").nth(2);
+    await wrong.locator("input[name^=quantity]").fill("3");
+    await wrong.locator("input[name=reason]").fill("5 = 3");
+    await wrong.locator("form button").last().click();
+    await expect(page.locator("main p.line-through")).toHaveCount(1);
+    await look(page, "receipt-corrected-history", path);
+    await look(worker, "worker-receipt", path);
+    await look(worker, "worker-receipts", "/receipts");
+    await look(worker, "worker-home-returned", "/");
+    await look(page, "home-returned", "/");
+    await page.goto(path);
+    await page.locator("summary").last().click();
+    await page.locator("details[open] input[name=reason]").last().fill("5");
+    await page.locator("details[open] form button").last().click();
+    await expect(page.locator("main p.line-through")).toHaveCount(4);
+    await look(page, "receipt-cancelled-history", path);
+    await look(page, "receipts", "/receipts");
+    await look(page, "activity-lists-receipts", "/settings/activity");
+  });
+}
+
 test("the invite link is sent in both languages, to the right number", async ({ page }) => {
   await startCompany(page);
   const { phone, link } = await invite(page, "Job worker", "Murugan");

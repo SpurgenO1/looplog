@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -52,7 +52,7 @@ A reversal exactly mirrors one earlier row and needs a reason. Then the right fi
 
 The full receipt goes into stock. The extra stays unmatched until a person reviews it: match it to another challan, correct the entry, or keep it with a written explanation (`EXCESS_KEPT`).
 
-### Scrap kept by the job worker (decided, to be built in module 5)
+### Scrap kept by the job worker (module 5)
 
 Scrap on a return is either **returned to our store** or **kept by job worker**. One return can have both, as separate lines.
 
@@ -60,7 +60,7 @@ Kept scrap:
 - counts as scrap in the balance rule, so it is not pending or short;
 - is never added to our store. The movement goes from the job worker's goods to the same job worker's scrap;
 - stores quantity, unit, and an optional agreed value or note;
-- has its own section in the accountant report, with "Confirm GST treatment with your accountant".
+- has its own section in the accountant report (module 9), with "Confirm GST treatment with your accountant". The inward entry already shows that sentence.
 
 Each job worker has a usual choice. Staff can change it on each return.
 
@@ -148,7 +148,24 @@ The database view `challan_arrival` decides where each challan stands: not confi
 
 A job worker who is not signed in has no password, so the login page tells them to open their WhatsApp link. After that, the challan is at the top of their home page.
 
-For module 5: each job worker gets a usual choice for scrap (returned or kept).
+### Inward entries (module 5)
+
+| Rule | How it is kept |
+|---|---|
+| An entry is saved whole | One transaction. The database refuses an entry without lines, a line without a stock movement, and a new line on a saved entry |
+| Pressing twice saves one entry | The form carries a request number. The same form with other details is refused, so nobody thinks that a change was saved |
+| The person says how each line came back | Good, scrap, rejected, process loss or short. Nothing is chosen beforehand |
+| Short goods and process loss never enter our store | The line decides the kind of movement, in the database |
+| Another item or unit uses the newest rule, or a quantity weighed this time | The form shows how much of the sent item is used up. The database works it out by itself. If the rule changed while the form was open, the person must look again |
+| More than the job worker has can be saved | The form says so first. The real quantity goes into stock, and the extra waits for a person |
+| The challan number is kept as the job worker wrote it | It may be missing or wrong. Matching (modules 6 and 7) uses it as a hint only |
+| A wrong line is corrected, with a reason | Its matches and its movement are reversed, then the right line is added. 0 means that it did not come. Both lines stay visible |
+| A wrong entry is cancelled, with a reason | Every line is taken back. Nothing is deleted |
+| Two people correct the same line | Only one is saved. The other is told to try again |
+| Only a signed-in owner or store person can move stock | Database trigger, for every kind of movement |
+| A job worker reads their own entries only | Row security. They do not see our staff's names or the reasons for corrections |
+
+An entry is not matched to challans yet. Until modules 6 and 7, a challan still shows the returned goods as out. The job worker's home page and the inward form already count them as returned.
 
 ## 2. Permissions
 
@@ -182,9 +199,9 @@ For module 5: each job worker gets a usual choice for scrap (returned or kept).
 | 8 | New or draft challan | `/challans/new`, `/challans/[id]/edit` | Owner, store |
 | 9 | Challan detail: balance, dispute, signed photo, history, PDF, correction | `/challans/[id]`, `/challans/[id]/pdf`, `/photos/[id]` | All (own for job worker) |
 | 10 | QR address, then confirm quantity received | `/q/[token]`, `/challans/[id]/confirm` | Job worker (others see the challan) |
-| 11 | Inward list | `/receipts` | Owner, store, accountant |
-| 12 | New inward entry: item, unit, conversion or weight, live equivalent | `/receipts/new` | Owner, store |
-| 13 | Inward detail and correction | `/receipts/[id]` | Owner, store, accountant |
+| 11 | Inward list | `/receipts` | All (own for job worker) |
+| 12 | New inward entry: who brought the goods, then item, unit, conversion or weight, live equivalent | `/receipts/new` | Owner, store |
+| 13 | Inward detail, correction, cancelling, photos | `/receipts/[id]` | All (own for job worker) |
 | 14 | Matching: job workers with unmatched returns | `/matching` | Owner, store |
 | 15 | Matching: suggestions, reasons, approve or change | `/matching/[jobWorkerId]` | Owner, store |
 | 16 | Alerts, with WhatsApp button | `/alerts` | Owner, store, accountant |
@@ -300,16 +317,16 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 
 | Case | Engine | Database | Browser |
 |---|---|---|---|
-| Partial returns | Module 6 | Module 5 | Module 7 |
-| One return across three challans | Module 6 | Module 7 | Module 7 |
-| Excess return | Module 6 | Module 7 | Module 7 |
-| Scrap | Module 6 | Module 5 | - |
-| Missing challan number | Module 6 | Module 7 | Module 7 |
-| Two users saving at once | - | Module 3 (issue, correction), module 7 | - |
+| Partial returns | Module 6 | Module 5 | Module 5 (correction), module 7 |
+| One return across three challans | Module 6 | Module 5 (entry), module 7 | Module 7 |
+| Excess return | Module 6 | Module 5 (entry), module 7 | Module 5 (entry), module 7 |
+| Scrap | Module 6 | Module 5 | Module 5 |
+| Missing challan number | Module 6 | Module 5 (entry), module 7 | Module 7 |
+| Two users saving at once | - | Module 3 (issue, correction), module 5, module 7 | - |
 | Challan from draft to PDF, correction, cancelling, photos | - | Module 3 | Module 3 |
 | One company opening another's data | - | Every module | Module 1 onward |
-| 100 kg rod, 480 pieces and 4 kg scrap | Module 6 | Module 0 | Module 7 |
-| Scrap kept by the job worker | Module 6 | Module 5 | Module 7 |
+| 100 kg rod, 480 pieces and 4 kg scrap | Module 6 | Modules 0 and 5 | Module 5 |
+| Scrap kept by the job worker | Module 6 | Module 5 | Module 5 |
 | Confirmation, dispute, signed paper, two at once | - | Modules 0 and 4 | Module 4 |
 | One phone in two companies; login after a scan | - | Module 4 | Module 4 |
 | Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
@@ -339,6 +356,8 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 - The QR code holds the address the app had when the PDF was opened. Set `APP_URL` before printing real challans, or a phone cannot open `localhost`.
 - A database check that runs when a transaction ends sees only what the signed-in person may see at that moment. The app keeps one person for a whole transaction. A test script that changes the person must run the check first (`SET CONSTRAINTS … IMMEDIATE`).
 - Prisma 7.10.1 reads related tables at the same moment inside one transaction, and `pg` prints a deprecation warning about it. It works with `pg` 8. Do not move to `pg` 9 before Prisma supports it.
+- A new value of a PostgreSQL enum cannot be used in the migration that adds it. Add it in a migration of its own.
+- In a PL/pgSQL `IF`, put a `CASE` in brackets, or the `IF` ends at the first `THEN` of the `CASE`.
 - Prisma 7.10.1 `migrate diff` prints nothing and reports success if the config has no database URL. Always check that its output is not empty.
 - Row security also applies to the table owner. A later migration that changes existing rows must lift `FORCE ROW LEVEL SECURITY` for that step and put it back, or it silently finds no rows.
 - WhatsApp opens links to build a preview. An invite must be used only when a person presses the button, never when the page is opened.

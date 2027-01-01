@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { PRIMARY } from "@/components/looks";
+import { PRIMARY, SECONDARY } from "@/components/looks";
 import { EVERYONE, READERS, requireMember, STAFF } from "@/modules/auth/current";
 import { countDifferences } from "@/modules/challan/read";
 import { MyGoods } from "./my-goods";
 
-const WORK = { challans: "/challans" } as const;
+const WORK = { challans: "/challans", receipts: "/receipts" } as const;
 const LISTS = { items: "/masters/items", jobWorkers: "/masters/job-workers", units: "/masters/units", processes: "/masters/processes" } as const;
 const SETTINGS = { people: "/settings/people", company: "/settings/company", activity: "/settings/activity" } as const;
 
@@ -15,6 +15,7 @@ export default async function HomePage() {
   const t = await getTranslations("home");
   const role = await getTranslations("roles");
   const challans = await getTranslations("challans");
+  const receipts = await getTranslations("receipts");
   const section = (title: string, pages: Partial<typeof WORK & typeof LISTS & typeof SETTINGS>) => (
     <section className="mt-6">
       <h2 className="mb-3 text-lg font-bold">{title}</h2>
@@ -45,7 +46,10 @@ export default async function HomePage() {
         <Link href="/challans?status=DIFFERS" className="mt-4 block rounded-md bg-copy-pink px-4 py-3 font-semibold underline underline-offset-4">{t("differences", { count: differences })}</Link>
       )}
       {STAFF.some((name) => name === me.role) && (
-        <Link href="/challans/new" className={`${PRIMARY} mt-6 flex items-center justify-center`}>{challans("add")}</Link>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <Link href="/challans/new" className={`${PRIMARY} flex items-center justify-center`}>{challans("add")}</Link>
+          <Link href="/receipts/new" className={`${SECONDARY} flex items-center justify-center`}>{receipts("add")}</Link>
+        </div>
       )}
       {section(t("work"), WORK)}
       {READERS.some((name) => name === me.role) && section(t("lists"), LISTS)}

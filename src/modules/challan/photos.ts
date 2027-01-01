@@ -42,6 +42,18 @@ export async function withPicture(
   }
 }
 
+/** On an inward entry. It stays there, like the entry itself. */
+export async function addEntryPhoto(me: Acting, receiptId: string, file: unknown): Promise<{ ok: true } | Refusal> {
+  return withPicture(me, file, LONGEST, (picture) => inCompany(me.actor, async (tx): Promise<{ ok: true } | Refusal> => {
+    const entry = await tx.receipt.findUnique({ where: { id: receiptId }, select: { jobWorker: { select: { name: true } }, _count: { select: { attachments: true } } } });
+    if (!entry) return no("notFound");
+    if (entry._count.attachments >= MOST_PHOTOS) return no("tooManyPhotos");
+    await tx.attachment.create({ data: { ...picture, companyId: me.companyId, receiptId, createdBy: me.membershipId }, select: { id: true } });
+    await log(tx, me, { action: "receipt.photo", entityType: "receipt", entityId: receiptId, after: { name: entry.jobWorker.name } });
+    return { ok: true };
+  }));
+}
+
 export async function addPhoto(me: Acting, challanId: string, file: unknown): Promise<{ ok: true } | Refusal> {
   return withPicture(me, file, LONGEST, (picture) => inCompany(me.actor, async (tx): Promise<{ ok: true } | Refusal> => {
     const challan = await tx.challan.findUnique({

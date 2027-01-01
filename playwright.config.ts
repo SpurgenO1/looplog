@@ -5,6 +5,8 @@ const PORT = 3100;
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
+  timeout: 60_000, // many tests share one computer, and some go through a whole day of work
+  expect: { timeout: 10_000 },
   // Uses the Chrome already on this computer, so nothing extra is downloaded.
   use: { baseURL: `http://127.0.0.1:${PORT}`, channel: "chrome" },
   projects: [

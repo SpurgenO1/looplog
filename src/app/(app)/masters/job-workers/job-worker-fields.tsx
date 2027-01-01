@@ -9,6 +9,7 @@ export function JobWorkerFields({ worker }: { worker?: JobWorkerRow }) {
   const list = useTranslations("list");
   const company = useTranslations("company");
   const state = useTranslations("states");
+  const scrap = useTranslations("receipts");
   return (
     <>
       <TextField label={t("name")} name="name" defaultValue={worker?.name} maxLength={120} autoComplete="off" />
@@ -23,6 +24,10 @@ export function JobWorkerFields({ worker }: { worker?: JobWorkerRow }) {
       <SelectField label={t("language")} name="language" hint={t("languageHint")} defaultValue={worker?.language ?? "ta"}>
         <option value="ta" lang="ta">தமிழ்</option>
         <option value="en" lang="en">English</option>
+      </SelectField>
+      <SelectField label={t("scrap")} name="scrap" hint={t("scrapHint")} defaultValue={worker?.keepsScrap ? "KEPT" : "RETURNED"}>
+        <option value="RETURNED">{scrap("RETURNED")}</option>
+        <option value="KEPT">{scrap("KEPT")}</option>
       </SelectField>
       {worker && <CheckField label={list("inUse")} name="isActive" defaultChecked={worker.isActive} />}
     </>

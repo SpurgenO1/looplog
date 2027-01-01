@@ -105,7 +105,7 @@ ALTER TABLE stock_movement
   DROP CONSTRAINT movement_shape,
   ADD CONSTRAINT movement_shape CHECK (
     CASE WHEN kind = 'DISPATCH' THEN challan_line_id IS NOT NULL AND num_nonnulls(receipt_line_id, returnable_line_id) = 0
-         WHEN kind IN ('RECEIPT', 'LOSS') THEN receipt_line_id IS NOT NULL AND num_nonnulls(challan_line_id, returnable_line_id) = 0
+         WHEN kind IN ('RECEIPT', 'LOSS', 'SCRAP_KEPT') THEN receipt_line_id IS NOT NULL AND num_nonnulls(challan_line_id, returnable_line_id) = 0
          WHEN kind IN ('RETURNABLE_OUT', 'RETURNABLE_IN', 'RETURNABLE_LOST')
               THEN returnable_line_id IS NOT NULL AND num_nonnulls(challan_line_id, receipt_line_id) = 0
          ELSE reason IS NOT NULL AND num_nonnulls(challan_line_id, receipt_line_id, returnable_line_id) = 0 END);
@@ -152,7 +152,7 @@ BEGIN
   RETURN NEW;
 END $$;
 CREATE TRIGGER stock_movement_c_crates BEFORE INSERT ON stock_movement
-  FOR EACH ROW WHEN (NEW.reverses_id IS NULL AND NEW.kind NOT IN ('DISPATCH', 'RECEIPT', 'LOSS'))
+  FOR EACH ROW WHEN (NEW.reverses_id IS NULL AND NEW.kind NOT IN ('DISPATCH', 'RECEIPT', 'LOSS', 'SCRAP_KEPT'))
   EXECUTE FUNCTION fill_crate_movement();
 
 -- ===== Deposits and charges (rupees, so not in the stock ledger) =============

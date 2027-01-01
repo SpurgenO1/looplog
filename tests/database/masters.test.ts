@@ -23,7 +23,7 @@ const details = async (me: SignedIn, id: string): Promise<ItemDetails> => {
   return { code, name, nameTa, unitId, goodsClass, hsn, isActive };
 };
 const actions = async (me: SignedIn) => (await lib.inCompany(me.actor, (tx) => audit.readLog(tx, 1))).rows;
-const platers: JobWorkerDetails = { code: "", name: "Platers", phone: "+919000000001", address: null, stateCode: null, gstin: null, language: "ta", isActive: true };
+const platers: JobWorkerDetails = { code: "", name: "Platers", phone: "+919000000001", address: null, stateCode: null, gstin: null, language: "ta", isActive: true, keepsScrap: false };
 
 describe("units and processes", () => {
   test("a new company has the common units, and adding them again changes nothing", async () => {

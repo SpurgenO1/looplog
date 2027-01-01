@@ -12,6 +12,8 @@ import { changes, containing, nextCode, PAGE_SIZE, readCode } from "./shared";
 /** An empty code means: number it for me. */
 export type JobWorkerDetails = {
   code: string; name: string; phone: string | null; address: string | null; stateCode: string | null; gstin: string | null; language: Language; isActive: boolean;
+  /** The usual choice for scrap: it stays with them. Each return can differ. */
+  keepsScrap: boolean;
 };
 
 export function readJobWorker(form: FormData, isNew: boolean): JobWorkerDetails | "nameMissing" | "phoneWrong" | "stateMissing" | "gstinWrong" | "gstinState" {
@@ -27,6 +29,7 @@ export function readJobWorker(form: FormData, isNew: boolean): JobWorkerDetails 
     gstin: text(form, "gstin", 20).replace(/\s/g, "").toUpperCase() || null,
     language: isLanguage(language) ? language : ("ta" as const),
     isActive: isNew || form.has("isActive"),
+    keepsScrap: text(form, "scrap") === "KEPT",
   };
   if (!worker.name) return "nameMissing";
   if (typedPhone && !worker.phone) return "phoneWrong";
@@ -36,7 +39,7 @@ export function readJobWorker(form: FormData, isNew: boolean): JobWorkerDetails 
   return worker;
 }
 
-const FIELDS = { code: true, name: true, phone: true, address: true, stateCode: true, gstin: true, language: true, isActive: true } as const;
+const FIELDS = { code: true, name: true, phone: true, address: true, stateCode: true, gstin: true, language: true, isActive: true, keepsScrap: true } as const;
 export type JobWorkerRow = JobWorkerDetails & { id: string };
 
 export async function listJobWorkers(me: Acting, search: string, page: number): Promise<{ rows: JobWorkerRow[]; more: boolean }> {

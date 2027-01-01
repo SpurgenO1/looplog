@@ -5,10 +5,12 @@ import { showPhone } from "@/lib/phone";
 import { ACTIONS, type Activity } from "@/modules/audit";
 import { EVERYONE } from "@/modules/auth/current";
 import { GOODS_CLASSES } from "@/modules/masters/items";
+import { OUTCOMES } from "@/modules/receipt/count";
+import type { LineWords } from "@/modules/receipt/enter";
 
 const FIELDS = [
   "code", "name", "nameTa", "unit", "goodsClass", "hsn", "decimals", "phone", "address", "stateCode", "gstin", "language", "factor", "isActive",
-  "quantity", "expectedReturnDate",
+  "quantity", "expectedReturnDate", "keepsScrap",
 ] as const;
 
 /** Who did what, and when. The names are those of that time. */
@@ -18,7 +20,7 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
 
   const text = (value: unknown) => (typeof value === "number" || (typeof value === "string" && value) ? String(value) : t("activity.nothing"));
   const show = (field: (typeof FIELDS)[number], value: unknown) => {
-    if (field === "isActive") return value ? t("activity.yes") : t("activity.no");
+    if (field === "isActive" || field === "keepsScrap") return value ? t("activity.yes") : t("activity.no");
     if (field === "phone" && value) return showPhone(text(value));
     if (field === "goodsClass") return t(`goods.${GOODS_CLASSES.find((name) => name === value) ?? "INPUT"}`);
     const day = field === "expectedReturnDate" && readDay(text(value));
@@ -44,10 +46,18 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
       device: detail.device ? text(detail.device) : t("people.unknownPhone"),
     });
   };
+  /** A line of an inward entry, as it was then. */
+  const goods = (value: unknown) => {
+    const line = value as LineWords | null;
+    const outcome = OUTCOMES.find((name) => name === line?.outcome);
+    return line && outcome ? `${line.quantity} ${line.item}: ${t(`receipts.${line.kept ? "KEPT_SCRAP" : outcome}`)}` : t("activity.takenBack");
+  };
   const changes = ({ before, after }: Activity) =>
     FIELDS.filter((field) => field in after && field in before && before[field] !== after[field])
       .map((field) => `${t(`activity.field.${field}`)}: ${show(field, before[field])} → ${show(field, after[field])}`)
       .concat(Array.isArray(after.differences) ? after.differences.map(String) : [])
+      .concat(Array.isArray(after.lines) ? after.lines.map(goods) : [])
+      .concat(before.line ? `${goods(before.line)} → ${goods(after.line)}` : [])
       .concat(after.reason ? `${t("activity.field.reason")}: ${text(after.reason)}` : []);
 
   return (

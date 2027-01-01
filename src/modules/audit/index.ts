@@ -13,13 +13,14 @@ export const ACTIONS = [
   "challan.create", "challan.update", "challan.delete", "challan.issue", "challan.correct", "challan.cancel", "challan.date",
   "challan.confirm", "challan.differ", "challan.record", "challan.recordDiffer", "challan.settle",
   "photo.add", "photo.remove",
+  "receipt.create", "receipt.correct", "receipt.cancel", "receipt.photo",
   "sample.create",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
 type Entry = {
   action: Action;
-  entityType: "company" | "membership" | "invite" | "session_access" | "item" | "item_conversion" | "unit" | "process" | "job_worker" | "challan";
+  entityType: "company" | "membership" | "invite" | "session_access" | "item" | "item_conversion" | "unit" | "process" | "job_worker" | "challan" | "receipt";
   entityId: string;
   before?: Prisma.InputJsonObject;
   /** Never put a password or a code here. The database refuses details with such names. */

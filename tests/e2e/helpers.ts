@@ -149,12 +149,13 @@ export async function issueChallan(page: Page) {
  */
 export async function copyAction(page: Page, press: () => Promise<void>) {
   const { pathname } = new URL(page.url());
+  const here = (url: URL) => url.pathname === pathname; // also when the address has a "?" part
   // Antivirus programs add their own requests to a page, so look for ours.
   const sending = page.waitForRequest((request) => "next-action" in request.headers());
-  await page.route(`**${pathname}`, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await page.route(here, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
   await press();
   const request = await sending;
   const { "next-action": action, "content-type": type } = await request.allHeaders();
-  await page.unroute(`**${pathname}`);
+  await page.unroute(here);
   return { headers: { "next-action": action!, "content-type": type!, origin: "http://127.0.0.1:3100" }, data: request.postDataBuffer()!, maxRedirects: 0 };
 }

@@ -19,6 +19,7 @@ export default async function MemberLayout({ children }: { children: React.React
         <nav aria-label={t("nav.label")} className="-mx-3 flex flex-wrap items-center">
           <Link href="/" className={link}>{t("nav.home")}</Link>
           <Link href="/challans" className={link}>{t(me.role === "JOB_WORKER" ? "home.myChallans" : "home.challans")}</Link>
+          <Link href="/receipts" className={link}>{t(me.role === "JOB_WORKER" ? "nav.returned" : "nav.inward")}</Link>
           <Link href="/account" className={link}>{t("nav.account")}</Link>
         </nav>
       </div>

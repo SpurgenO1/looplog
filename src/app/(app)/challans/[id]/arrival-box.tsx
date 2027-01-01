@@ -13,7 +13,7 @@ import type { ChallanView, Count } from "@/modules/challan/read";
 import { settle } from "../actions";
 import { ArrivalMark } from "../arrival-mark";
 import { CountFields } from "./count-fields";
-import { SignedForm } from "./photo-form";
+import { SignedForm } from "./signed-form";
 
 /** What was confirmed, by whom, and what this person can do about it. */
 export async function ArrivalBox({ challan, role }: { challan: ChallanView; role: Role }) {

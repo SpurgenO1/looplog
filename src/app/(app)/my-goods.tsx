@@ -45,6 +45,7 @@ export async function MyGoods({ me }: { me: SignedIn }) {
         ))}
       </ul>
       <Link href="/challans" className="mt-4 flex min-h-11 items-center underline underline-offset-4">{t("home.myChallans")}</Link>
+      <Link href="/receipts" className="flex min-h-11 items-center underline underline-offset-4">{t("receipts.titleYou")}</Link>
     </>
   );
 }

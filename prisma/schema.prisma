@@ -69,6 +69,7 @@ enum MovementKind {
   DISPATCH // goods sent to a job worker
   RECEIPT // goods that really arrived in our store
   LOSS // declared short or process loss; nothing arrived
+  SCRAP_KEPT // scrap that the job worker keeps; it stays there and never enters our store
 }
 
 /// Where the goods on a challan came from.
@@ -344,16 +345,17 @@ model ItemConversion {
 }
 
 model JobWorker {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  code      String   @db.VarChar(40)
-  name      String
-  phone     String?  @db.VarChar(16) // used for the WhatsApp link
-  address   String?
-  stateCode String?  @map("state_code") @db.VarChar(2)
-  gstin     String?  @db.VarChar(15)
-  language  Language @default(ta)
-  isActive  Boolean  @default(true) @map("is_active")
+  id         String   @id @default(uuid(7)) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  code       String   @db.VarChar(40)
+  name       String
+  phone      String?  @db.VarChar(16) // used for the WhatsApp link
+  address    String?
+  stateCode  String?  @map("state_code") @db.VarChar(2)
+  gstin      String?  @db.VarChar(15)
+  language   Language @default(ta)
+  isActive   Boolean  @default(true) @map("is_active")
+  keepsScrap Boolean  @default(false) @map("keeps_scrap") // the usual choice; each return can differ
 
   company     Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
   holder      Holder?
@@ -448,15 +450,15 @@ model Challan {
 }
 
 model ChallanLine {
-  id           String     @id @default(uuid(7)) @db.Uuid
-  companyId    String     @map("company_id") @db.Uuid
-  challanId    String     @map("challan_id") @db.Uuid
-  lineNo       Int        @map("line_no") @db.SmallInt
-  itemId       String     @map("item_id") @db.Uuid
-  unitId       String     @default(dbgenerated()) @map("unit_id") @db.Uuid // the item's unit; fixed once used
-  processId    String     @map("process_id") @db.Uuid
-  quantity     Decimal    @db.Decimal(18, 3)
-  taxableValue Decimal?   @map("taxable_value") @db.Decimal(18, 2) // printed only
+  id            String     @id @default(uuid(7)) @db.Uuid
+  companyId     String     @map("company_id") @db.Uuid
+  challanId     String     @map("challan_id") @db.Uuid
+  lineNo        Int        @map("line_no") @db.SmallInt
+  itemId        String     @map("item_id") @db.Uuid
+  unitId        String     @default(dbgenerated()) @map("unit_id") @db.Uuid // the item's unit; fixed once used
+  processId     String     @map("process_id") @db.Uuid
+  quantity      Decimal    @db.Decimal(18, 3)
+  taxableValue  Decimal?   @map("taxable_value") @db.Decimal(18, 2) // printed only
   // Copied by the database from the item, unit and process, last on issue.
   goodsClass    GoodsClass @default(dbgenerated()) @map("goods_class")
   hsn           String?    @db.VarChar(8)
@@ -609,6 +611,11 @@ model ReceiptLine {
 
   stockQuantity  Decimal @default(dbgenerated()) @map("stock_quantity") @db.Decimal(18, 3) // in the received item's own unit
   replacesLineId String? @unique @map("replaces_line_id") @db.Uuid
+
+  // Only for scrap
+  keptByWorker Boolean  @default(false) @map("kept_by_worker") // false: it came back to our store
+  agreedValue  Decimal? @map("agreed_value") @db.Decimal(18, 2) // in rupees, if one was agreed
+  note         String?
 
   receipt      Receipt             @relation(fields: [companyId, receiptId], references: [companyId, id], onDelete: Restrict)
   receivedItem Item                @relation("ReceivedItem", fields: [companyId, receivedItemId], references: [companyId, id], onDelete: Restrict)

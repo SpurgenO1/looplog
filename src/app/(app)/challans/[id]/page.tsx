@@ -5,6 +5,8 @@ import { ActivityList } from "@/components/activity-list";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
 import { DANGER, FOLD, PRIMARY, SECONDARY } from "@/components/looks";
+import { PhotoForm } from "@/components/photo-form";
+import { PhotoGrid } from "@/components/photo-grid";
 import { nameIn } from "@/i18n/name";
 import { showDay } from "@/i18n/time";
 import { writeDay } from "@/lib/dates";
@@ -14,9 +16,8 @@ import { isId } from "@/lib/form";
 import { readLog } from "@/modules/audit";
 import { EVERYONE, requireMember, STAFF } from "@/modules/auth/current";
 import { findChallan, fingerprint, type Line } from "@/modules/challan/read";
-import { cancel, correct, dropDraft, dropPhoto, issue, storeReturnDate } from "../actions";
+import { cancel, correct, dropDraft, dropPhoto, issue, storePhoto, storeReturnDate } from "../actions";
 import { ArrivalBox } from "./arrival-box";
-import { PhotoForm } from "./photo-form";
 
 const PARTS = ["good", "scrap", "rejected", "processLoss", "short"] as const;
 
@@ -104,21 +105,13 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
       </ol>
 
       <h2 className="mt-8 text-xl font-bold">{t("photos")}</h2>
-      {challan.photos.length === 0 && <p className="mt-2">{t("noPhotos")}</p>}
-      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {challan.photos.map((photo, i) => (
-          <li key={photo.id} className="grid gap-2">
-            <a href={`/photos/${photo.id}`} target="_blank">
-              {/* eslint-disable-next-line @next/next/no-img-element -- private: next/image would fetch it without the login */}
-              <img src={`/photos/${photo.id}`} alt={t("photo", { n: i + 1 })} loading="lazy" className="aspect-square w-full rounded-md border border-rule object-cover" />
-            </a>
-            {draft && canChange && (
-              <ActionForm action={dropPhoto} submit={t("removePhoto", { n: i + 1 })} look={SECONDARY}><input type="hidden" name="photoId" value={photo.id} /></ActionForm>
-            )}
-          </li>
-        ))}
-      </ul>
-      {canChange && status !== "CANCELLED" && <div className="mt-4"><PhotoForm challanId={id} hint={t(draft ? "photoHint" : "photoHintIssued")} /></div>}
+      <PhotoGrid
+        photos={challan.photos}
+        under={(photo, n) => draft && canChange && (
+          <ActionForm action={dropPhoto} submit={t("removePhoto", { n })} look={SECONDARY}><input type="hidden" name="photoId" value={photo.id} /></ActionForm>
+        )}
+      />
+      {canChange && status !== "CANCELLED" && <div className="mt-4"><PhotoForm action={storePhoto} field="challanId" id={id} hint={t(draft ? "photoHint" : "photoHintIssued")} /></div>}
 
       {draft && canChange && (
         <section className="mt-8 grid gap-4">

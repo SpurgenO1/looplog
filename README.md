@@ -4,14 +4,15 @@ What went out, who has it, and what has not come back.
 
 A phone-friendly web app for small Indian manufacturers that send goods for job work. English and Tamil.
 
-**Status:** modules 0 to 4 are built:
+**Status:** modules 0 to 5 are built:
 
 - login, companies, roles, one-time invites and the activity log;
 - items, units, processes, job workers, and the rules for what comes back (480 pins use up 96 kg of rod);
 - outward challans with photos, the stock ledger, corrections with a reason, and a PDF in three copies with a QR code;
-- job workers scan the paper, log in and confirm what arrived; a different quantity becomes a dispute that staff close with a note.
+- job workers scan the paper, log in and confirm what arrived; a different quantity becomes a dispute that staff close with a note;
+- inward entries: good, scrap, rejected, lost in the process or short, also as another item or unit; scrap comes back to the store or stays with the job worker; a wrong line is corrected with a reason.
 
-Returns cannot be entered yet.
+Returns are not matched to challans yet.
 
 - [How to run it](docs/run.md)
 - [Phase 1 plan](docs/plan.md)

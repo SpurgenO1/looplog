@@ -65,6 +65,7 @@ UPDATE challan SET expected_return_date='2026-09-01' WHERE id=u(103);
 SELECT must('old: balances equal a fresh sum of the ledger', NOT EXISTS (SELECT 1 FROM challan_line_balance b WHERE b.pending <>
   (SELECT sum(from_quantity) FROM stock_movement s WHERE s.challan_line_id=b.challan_line_id) - coalesce((SELECT sum(quantity) FROM match_allocation a WHERE a.challan_line_id=b.challan_line_id),0)));
 
+SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
 SELECT sign_in(2, 12);
 SELECT must('old: company B sees none of A''s rows', (SELECT (SELECT count(*) FROM challan)+(SELECT count(*) FROM stock_movement)+(SELECT count(*) FROM challan_line_balance)+(SELECT count(*) FROM receipt)+(SELECT count(*) FROM match_allocation)+(SELECT count(*) FROM item WHERE company_id=u(1))) = 0);
 SELECT must('old: company B cannot open A''s challan by its id', NOT EXISTS (SELECT 1 FROM challan WHERE id=u(101)));
@@ -141,6 +142,7 @@ SELECT must('new: job worker stock agrees with pending less unmatched returns', 
 
 -- ===== Job worker confirmation =====
 
+SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
 SELECT set_config('app.user_id', '', false);
 SELECT must_fail('new: the QR code without a signed-in person confirms nothing', 'sign in before', $q$INSERT INTO challan_confirmation(id,company_id,challan_id,source,received_date,recorded_by) VALUES (u(610),u(1),u(101),'JOB_WORKER','2026-04-02',u(63))$q$);
 SELECT sign_in(1, 11);

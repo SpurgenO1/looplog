@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { ActionForm } from "@/components/form";
-import { SECONDARY } from "@/components/looks";
-import { record, storePhoto } from "../actions";
+import type { FormAction } from "@/lib/form-state";
+import { ActionForm } from "./form";
+import { SECONDARY } from "./looks";
 
 /** A phone photo is often 5 MB. Making it smaller here saves mobile data. The server checks it in any case. */
 const shrink = (longest: number) => async (form: FormData): Promise<FormData> => {
@@ -28,9 +28,9 @@ const shrink = (longest: number) => async (form: FormData): Promise<FormData> =>
   return form;
 };
 const goods = shrink(1600);
-const paper = shrink(2400); // small writing must stay readable
+export const paper = shrink(2400); // small writing must stay readable
 
-function PhotoField({ label, hint }: { label: string; hint: string }) {
+export function PhotoField({ label, hint }: { label: string; hint: string }) {
   const t = useTranslations("challans");
   const id = useId();
   const [chosen, setChosen] = useState("");
@@ -48,26 +48,16 @@ function PhotoField({ label, hint }: { label: string; hint: string }) {
   );
 }
 
-export function PhotoForm({ challanId, hint }: { challanId: string; hint: string }) {
+/** Adds a photo to a challan or an inward entry. "field" is the name of its id. */
+export function PhotoForm({ action, field, id, hint }: { action: FormAction; field: "challanId" | "receiptId"; id: string; hint: string }) {
   const t = useTranslations("challans");
   const [round, setRound] = useState(0); // a new field after saving, so the old file name is gone
   return (
     <div onReset={() => setRound((n) => n + 1)}>
-      <ActionForm action={storePhoto} submit={t("addPhoto")} look={SECONDARY} clear prepare={goods}>
-        <input type="hidden" name="challanId" value={challanId} />
+      <ActionForm action={action} submit={t("addPhoto")} look={SECONDARY} clear prepare={goods}>
+        <input type="hidden" name={field} value={id} />
         <PhotoField key={round} label={t("choosePhoto")} hint={hint} />
       </ActionForm>
     </div>
-  );
-}
-
-/** Staff record a signed paper: its photo, and what it says. */
-export function SignedForm({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("arrival");
-  return (
-    <ActionForm action={record} submit={t("saveRecord")} prepare={paper}>
-      {children}
-      <PhotoField label={t("chooseSigned")} hint={t("signedHint")} />
-    </ActionForm>
   );
 }
