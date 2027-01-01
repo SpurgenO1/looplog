@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { appendFileSync } from "node:fs";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import pg from "pg";
 import { today, writeDay } from "../../src/lib/dates";
 import { type Cell, writeWorkbook } from "../../src/lib/xlsx/write";
@@ -26,9 +26,17 @@ export async function query(sql: string, values: unknown[] = []) {
   }
 }
 
+/** Writes down what the browser refused because of our own security rule (src/proxy.ts). */
+export const watchRefusals = (context: BrowserContext) => context.addInitScript(() => {
+  const list: string[] = ((window as unknown as { refused: string[] }).refused = []);
+  document.addEventListener("securitypolicyviolation", (event) => list.push(`${event.effectiveDirective} ${event.blockedURI} ${event.sample}`));
+});
+export const refusals = (page: Page) => page.evaluate(() => (window as unknown as { refused?: string[] }).refused ?? ["not watched"]);
+
 /** Another phone: a separate browser with no cookies. */
 export async function newPage(browser: Browser, language?: "en" | "ta"): Promise<Page> {
   const context = await browser.newContext();
+  await watchRefusals(context);
   if (language) await context.addCookies([{ name: "lang", value: language, url: "http://127.0.0.1:3100" }]);
   return context.newPage();
 }

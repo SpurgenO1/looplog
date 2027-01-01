@@ -5,6 +5,9 @@ node_modules/
 .env*
 !.env.example
 storage/
+# Backups hold names, phone numbers and photos.
+backups/
+looplog-words*.xlsx
 src/generated/
 next-env.d.ts
 *.tsbuildinfo

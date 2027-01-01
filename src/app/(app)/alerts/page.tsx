@@ -27,7 +27,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
         {rows.map((row) => (
           <li key={row.id} className="rounded-md border border-ink-soft p-4">
             <h2 className="text-xl font-bold wrap-anywhere">
-              <Link href={`/pending/${row.id}`} className="underline underline-offset-4">{row.name}</Link>
+              <Link href={`/pending/${row.id}`} className="flex min-h-11 items-center underline underline-offset-4">{row.name}</Link>
             </h2>
             <ul className="divide-y divide-rule">{row.lines.map((line) => <OutRow key={line.id} line={line} canMatch={staff} />)}</ul>
             {row.moreLines && <Link href={`/pending/${row.id}`} className="flex min-h-11 items-center underline underline-offset-4">{t("out.seeAll")}</Link>}

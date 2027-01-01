@@ -1,12 +1,39 @@
 // Every screen in both languages: fits a small phone, and has no text in the wrong language.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { accept, addItem, addRule, book, daysAgo, draftChallan, invite, issueChallan, join, makeLists, newPage, query, startCompany } from "./helpers";
+import { accept, addItem, addRule, book, daysAgo, draftChallan, invite, issueChallan, join, makeLists, newPage, query, refusals, startCompany, watchRefusals } from "./helpers";
+
+const AXE = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
+type Axe = { run: (where: Document, options: object) => Promise<{ violations: { id: string; nodes: { html: string; failureSummary: string }[] }[] }> };
+
+test.beforeEach(({ context }) => watchRefusals(context));
+
+/** What people who see badly, or use a screen reader, would trip over. The rules are those of WCAG 2.2, levels A and AA. */
+async function findBarriers(page: Page): Promise<string[]> {
+  await page.evaluate(AXE);
+  const violations = await page.evaluate(async () => (await (window as unknown as { axe: Axe }).axe.run(document, {
+    runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"], resultTypes: ["violations"],
+  })).violations);
+  return violations.flatMap(({ id, nodes }) => nodes.map(({ html, failureSummary }) => `${id}: ${html.slice(0, 160)} ${failureSummary.split("\n").at(-1)!.trim().slice(0, 160)}`));
+}
 
 async function check(page: Page, language: "en" | "ta", name: string, project: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `${name} scrolls sideways`).toBe(0);
   if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${project.replace(" ", "-")}-${language}-${name}.png`, fullPage: true });
+
+  expect.soft(await refusals(page), `${name}: refused by the browser`).toEqual([]);
+  expect.soft(await findBarriers(page), name).toEqual([]);
+
+  // For a thumb: 44 pixels high. A tick or a round choice counts with its words, and a link inside a sentence is text.
+  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button, summary, select, textarea, input:not([type=hidden]), a[href]")].filter((one) => {
+    if (!one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+    const area = one.matches("input[type=radio], input[type=checkbox], input[type=file]") ? ((one as HTMLInputElement).labels?.[0] ?? one) : one;
+    const inText = one.matches("a") && getComputedStyle(one).display === "inline" && one.parentElement!.textContent!.trim() !== one.textContent!.trim();
+    return !inText && area.getBoundingClientRect().height < 43.5;
+  }).map((one) => `${Math.round(one.getBoundingClientRect().height)} px: ${one.outerHTML.slice(0, 140)}`));
+  expect.soft(small, `${name}: too small for a thumb`).toEqual([]);
 
   // On a phone the menu stays at the bottom. At the end of a page it must not cover anything.
   const covered = await page.evaluate(() => {

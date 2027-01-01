@@ -243,6 +243,26 @@ at the start + sent + out before LOOPLOG − good − scrap returned − scrap k
 
 **Research file.** Off until an owner allows it. [What is in it](research-file.md).
 
+### Safety, backup and the walk-through (module 10)
+
+**In the browser.**
+
+- Every page says which scripts may run: only ours, with a number that is new each time (`src/proxy.ts`). If somebody ever got a script into a page, the browser would refuse it. No page can be shown inside another website, and no form can send to another one except WhatsApp.
+- After the first visit over HTTPS, a browser never opens LOOPLOG without it again.
+- The server does not resize pictures on request, so nobody can keep it busy with that.
+
+**Who may open what.** One test has a table of every address of the app and the four roles, and opens each one as each role. A new page without a line in that table fails the test. It also opens every record address as the owner of another company, and as somebody who is not logged in.
+
+**In the database.** A test lists the tables in which the app may change or delete rows, so a later change cannot widen that by accident. Balances can never be written by the app.
+
+**Backup.** [One folder with the database and the photos](backup.md), made while people work. The check puts it into a temporary database, compares it, and adds up every balance again. A restore never deletes anything: the old database stays under another name. After it, everybody logs in again and unused invites end, because a phone that was lost after the backup must not be let in again. The activity log says that the data was put back.
+
+**Live check.** `npm run live:check` looks at the settings of a server and says what to fix. [Putting it on the internet](go-live.md).
+
+**For everybody.** Every screen is checked in both languages with the rules of WCAG 2.2 (A and AA), for people who see badly or use a screen reader, and every button and field is at least 44 pixels high. One test goes through a working day on a small phone, in English and in Tamil, only by tapping.
+
+**Tamil words.** `npm run words` makes an Excel file with every sentence, for somebody who speaks Tamil every day. The same command puts their corrections into the app.
+
 ## 2. Permissions
 
 | Action | Owner | Store | Job worker | Accountant |
@@ -325,6 +345,7 @@ looplog/
         decide.ts           saves what a person decided, with the log for the study
     lib/                    db (tenant wrapper), decimal, dates, i18n, storage, xlsx (reads and writes Excel files)
     components/             shared UI
+  scripts/                  local database, backup and restore, live check, words
   tests/
     unit/                   fast, no database; the matching engine too
     database/               real PostgreSQL
@@ -447,6 +468,9 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | The research file has nothing that names anyone | - | Module 9 | Module 9 |
 | Confirmation, dispute, signed paper, two at once | - | Modules 0 and 4 | Module 4 |
 | One phone in two companies; login after a scan | - | Module 4 | Module 4 |
+| Backup and restore: whole, damaged, not finished, newer, wrong balances, a database that is in use | - | Module 10 | - |
+| Every address for every role, another company, and nobody | - | Module 10 (tables) | Module 10 |
+| A working day on a phone, in both languages | - | - | Module 10 |
 | Used, expired or cancelled invite; two people at once; removed user | - | Module 1 | Module 1 |
 | Conversion changed with a reason; old version kept; two people at once | - | Module 2 | Module 2 |
 
@@ -471,7 +495,10 @@ The database rules for all of Phase 1 are already in module 0, with their checks
 - Development mode of Next.js prints everything sent to the server. `next.config.ts` turns that off, because it would print passwords and invite codes.
 - A phone number is not checked by SMS. Anyone who may open `/setup` can register any number, so an existing password is always asked before an account joins another company.
 - The limit per network address relies on the proxy in front of the app to report the address. In production, use a proxy that sets `X-Forwarded-For`, and HTTPS.
-
+- Antivirus programs can also change the security rule of a page that comes over plain `http`, to let their own script in. So a browser test cannot compare the rule word for word with what the server sent.
+- The security rule needs a new number for each page, so every page is made on request. A page that is made once, when the app is built, would have no number, and its scripts would be refused.
+- Chrome lets a script that it trusts add other scripts. A test that adds a bad script from our own script therefore proves nothing. It must be in the HTML of the page, as in `tests/e2e/security.spec.ts`.
+- Row security also stops `pg_dump`: with the login of the app or of the table owner it ends with an error. Never add `--enable-row-security` to make the error go away. It gives a backup with rows missing. Use the login from [the backup guide](backup.md).
 - After a big import, PostgreSQL still believes that the tables are almost empty, and the home page took 12 seconds. The import now calls `learn_table_sizes()` at the end. A script that adds many rows in another way should do the same.
 - The PDF needs Chrome and a Tamil font on the computer that runs the app. Windows has both once Chrome is installed. A Linux server needs Chromium (`CHROME_PATH`) and the Noto Sans Tamil font, or Tamil prints as empty boxes. A unit test checks that a Tamil font is inside the PDF.
 - The QR code holds the address the app had when the PDF was opened. Set `APP_URL` before printing real challans, or a phone cannot open `localhost`.

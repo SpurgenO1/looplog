@@ -47,7 +47,7 @@ test("part of the goods comes back: the app suggests with reasons, a person appr
   const { worker, challans: [[challan, number] = ["", ""]] } = await sentGoods(page, browser, "100");
   const entry = await enter(page, "40", number);
   await page.goto("/");
-  await page.getByRole("link", { name: "Inward entries to match: 1" }).click();
+  await page.getByRole("link", { name: "1 Inward entries to match" }).click();
   await page.waitForURL("/matching"); // the first page names the job worker too
   await page.getByRole("link", { name: /Murugan Works/ }).click();
   await expect(suggestions(page)).toHaveCount(1);

@@ -244,6 +244,9 @@
       "sample": {
         "create": "Added sample data"
       },
+      "data": {
+        "restore": "Put back the data from the backup of {time}, from the command line"
+      },
       "receipt": {
         "create": "Entered goods from {name}",
         "correct": "Corrected an inward entry of {name}",
@@ -876,7 +879,6 @@
     "empty": "No goods are out now.",
     "attention": "Needs attention",
     "calm": "Nothing needs attention now.",
-    "count": "{label}: {count}",
     "tiles": {
       "passed": "Challans past the return limit",
       "near": "Challans close to the return limit",

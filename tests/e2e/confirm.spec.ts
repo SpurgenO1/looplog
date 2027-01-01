@@ -70,7 +70,7 @@ test("a different quantity becomes a dispute, which staff close with a note", as
   await expect(worker.getByRole("button", { name: "Close the difference" })).toHaveCount(0);
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Challans with a different quantity: 1" }).click();
+  await page.getByRole("link", { name: "1 Challans with a different quantity" }).click();
   await page.getByRole("link", { name: number }).click();
   await expect(box(page)).toContainText("Note: One bundle is missing");
   await expect(page.locator("dl > div").filter({ hasText: "Sent" }).locator("dd")).toHaveText("100 KG"); // unchanged

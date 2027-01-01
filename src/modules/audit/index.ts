@@ -18,7 +18,7 @@ export const ACTIONS = [
   "deadline.change", "reminder.open",
   "import.items", "import.job_workers", "import.open_challans",
   "export.report", "export.items", "export.job_workers", "export.research", "research.on", "research.off",
-  "sample.create",
+  "sample.create", "data.restore",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 

@@ -37,7 +37,7 @@ npm run db:seed
 
 ## Photos
 
-Photos of challans and inward entries are saved in the `storage` folder, which is not in git. To keep them somewhere else, set `STORAGE_DIR` in `.env`. Back up this folder together with the database.
+Photos of challans and inward entries are saved in the `storage` folder, which is not in git. To keep them somewhere else, set `STORAGE_DIR` in `.env`. `npm run backup` saves them together with the database.
 
 Imported Excel files are not kept. The activity log has the name of the file and what was added.
 
@@ -48,6 +48,9 @@ Imported Excel files are not kept. The activity log has the name of the file and
 | `npm run db:start` | Start the database (needed after a restart) |
 | `npm run dev` | Start the app for development |
 | `npm run db:stop` | Stop the database |
+| `npm run backup` | Save the database and the photos in one folder. [More about it](backup.md) |
+| `npm run backup:check -- <folder>` | Prove that a backup is good |
+| `npm run restore -- <folder>` | Put a backup in the place of the database |
 | `npm run owner:reset -- 9876543210` | Give an owner who forgot the password a temporary one |
 
 ## Checks
@@ -57,6 +60,8 @@ Imported Excel files are not kept. The activity log has the name of the file and
 | `npm run check` | Lint, types, unit tests and database tests |
 | `npm run build` then `npm run test:e2e` | Browser tests, phone and desktop size |
 | `npm run samples` | Makes the sample Excel files in `samples/` again |
+| `npm run words` | Makes an Excel file with every English and Tamil sentence. Write better Tamil in the last column, then `npm run words -- looplog-words.xlsx` puts it into the app |
+| `npm run live:check` | For a server: says which settings are not safe yet. [Putting it on the internet](go-live.md) |
 | `npm run match:try` | Shows what the three matching methods suggest for made-up cases, and why. `npm run match:try -- 15` shows one case, and `npm run match:try -- 15 ta` gives the reasons in Tamil |
 
 Tests make their own temporary databases. They never touch your data. If the computer goes to sleep or runs on a low battery during the browser tests, some fail. Plug it in, then run `npx playwright test --last-failed`.
@@ -65,7 +70,7 @@ Tests make their own temporary databases. They never touch your data. If the com
 
 `db:setup` writes random passwords to `.env`. Git ignores every `.env` file except `.env.example`, which has no real values. Never put a password or API key in any other file.
 
-In production, set `DATABASE_URL` (role `looplog_app`) for the app and `DATABASE_OWNER_URL` (role `looplog_owner`) only while running migrations. Leave `DATABASE_ADMIN_URL` empty.
+For a server, follow [Putting LOOPLOG on the internet](go-live.md).
 
 ## Sample data
 

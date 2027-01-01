@@ -6,7 +6,7 @@ import path from "node:path";
 
 const KEY = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/;
 
-function place(key: string): string {
+export function place(key: string): string {
   if (!KEY.test(key)) throw new Error("Not a storage key");
   return path.join(/* turbopackIgnore: true */ process.env.STORAGE_DIR || "storage", key);
 }

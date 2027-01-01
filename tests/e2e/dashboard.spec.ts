@@ -21,8 +21,8 @@ const reminders = async (pending: string) => (await query("SELECT message FROM r
 
 test("the first page shows who has what, and what needs attention", async ({ page, browser }) => {
   const { worker, near, late, pending } = await goodsOut(page, browser);
-  await expect(page.getByRole("link", { name: "Challans close to the return limit: 1" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Late challans: 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1 Challans close to the return limit" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1 Late challans" })).toBeVisible();
   await expect(page.getByRole("link", { name: /past the return limit|different quantity|to match/ })).toHaveCount(0); // only what needs someone
   const holders = page.getByRole("link", { name: /Works/ });
   await expect(holders).toHaveCount(2);
@@ -49,7 +49,7 @@ test("the first page shows who has what, and what needs attention", async ({ pag
   await page.getByRole("button", { name: "Save the entry" }).click();
   await expect(page).toHaveURL(/\/receipts\/[\w-]{36}$/);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Inward entries to match: 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1 Inward entries to match" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Murugan Works/ })).toContainText("39.5 KG Rod 10");
   await expect(page.getByRole("link", { name: /^Murugan Works/ })).toContainText("Goods to match");
 

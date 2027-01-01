@@ -3,44 +3,21 @@
 //   node scripts/db.mjs setup | start | stop
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import { fail, postgresProgram } from "./postgres.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA = path.join(ROOT, ".local", "pg");
 const LOG = path.join(ROOT, ".local", "pg.log");
 const ENV = path.join(ROOT, ".env");
 const PORT = 55433;
-const OLDEST_VERSION = 18; // uuidv7() is new in PostgreSQL 18
-
-function fail(message) {
-  console.error(message);
-  process.exit(1);
-}
 
 function run(file, args, options = {}) {
   const result = spawnSync(file, args, { cwd: ROOT, encoding: "utf8", ...options });
   if (result.error) fail(`Could not run ${file}: ${result.error.message}`);
   return result;
-}
-
-/** Finds the PostgreSQL programs: PG_BIN, then the usual Windows folder, then PATH. */
-function postgresProgram(name) {
-  const exe = process.platform === "win32" ? `${name}.exe` : name;
-  const folders = process.env.PG_BIN ? [process.env.PG_BIN] : [];
-  const installed = path.join(process.env.ProgramFiles ?? "", "PostgreSQL");
-  if (process.platform === "win32" && existsSync(installed)) {
-    const versions = readdirSync(installed).filter((v) => Number(v) >= OLDEST_VERSION).sort((a, b) => Number(b) - Number(a));
-    folders.push(...versions.map((v) => path.join(installed, v, "bin")));
-  }
-  const found = folders.map((folder) => path.join(folder, exe)).find((file) => existsSync(file)) ?? exe;
-  const version = spawnSync(found, ["--version"], { encoding: "utf8" });
-  const major = Number(/(\d+)/.exec(version.stdout ?? "")?.[1]);
-  if (!(major >= OLDEST_VERSION)) {
-    fail(`PostgreSQL ${OLDEST_VERSION} or newer was not found. Install it, or set PG_BIN to its bin folder.`);
-  }
-  return found;
 }
 
 function isRunning() {

@@ -10,19 +10,21 @@ export function LanguageSwitch() {
   const current = useLocale();
   const t = useTranslations("language");
   return (
-    <form action={setLanguage} role="group" aria-label={t("label")} className="flex gap-1">
-      {LANGUAGES.map((language) => (
-        <button
-          key={language}
-          name="language"
-          value={language}
-          lang={language}
-          aria-pressed={language === current}
-          className="min-h-11 rounded-md px-3 text-base text-ink aria-pressed:bg-ink aria-pressed:text-paper"
-        >
-          {NAMES[language]}
-        </button>
-      ))}
+    <form action={setLanguage}>
+      <div role="group" aria-label={t("label")} className="flex gap-1">
+        {LANGUAGES.map((language) => (
+          <button
+            key={language}
+            name="language"
+            value={language}
+            lang={language}
+            aria-pressed={language === current}
+            className="min-h-11 rounded-md px-3 text-base text-ink aria-pressed:bg-ink aria-pressed:text-paper"
+          >
+            {NAMES[language]}
+          </button>
+        ))}
+      </div>
     </form>
   );
 }

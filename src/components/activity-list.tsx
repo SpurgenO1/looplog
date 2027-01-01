@@ -46,6 +46,7 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
       goods: goodsClass ? t(`goods.${goodsClass}`) : "",
       day: day(detail.from),
       to: day(detail.to),
+      time: typeof detail.at === "string" ? showTime(language, new Date(detail.at)) : "",
       count: Number(detail.count ?? 0),
       file: text(detail.file),
       code: text(detail.code),

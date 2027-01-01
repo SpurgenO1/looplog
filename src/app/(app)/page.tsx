@@ -49,7 +49,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map(([name, count, path, colour]) => (
           <li key={name}>
-            <Link href={path} aria-label={t("out.count", { label: t(`out.tiles.${name}`), count })} className={`block h-full rounded-md p-4 wrap-anywhere ${colour}`}>
+            <Link href={path} className={`block h-full rounded-md p-4 wrap-anywhere ${colour}`}>
               <span className="block text-3xl font-bold">{count}</span>
               <span className="underline underline-offset-4">{t(`out.tiles.${name}`)}</span>
             </Link>

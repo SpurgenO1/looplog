@@ -71,7 +71,7 @@ test("goods from before LOOPLOG come in with their old number, count everywhere,
 
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^Kumar Works/ })).toContainText(/62\.5 KG Rod 10/);
-  await expect(page.getByRole("link", { name: "Challans close to the return limit: 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1 Challans close to the return limit" })).toBeVisible();
   await page.goto("/challans");
   await page.getByRole("link", { name: /DC\/118/ }).click();
   await expect(page.getByRole("heading", { name: "DC/118" })).toBeVisible();

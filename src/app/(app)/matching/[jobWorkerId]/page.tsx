@@ -138,7 +138,7 @@ export default async function MatchGoodsPage({ params, searchParams }: { params:
           <ul className="mt-3 divide-y divide-rule border-y border-rule">
             {kept.map((row, i) => (
               <li key={i} className="py-3 wrap-anywhere">
-                <Link href={`/receipts/${row.receiptId}`} className="block font-semibold underline underline-offset-4">{t("keptRow", { item: name(row), quantity: showQuantity(row.quantity), unit: row.unit })}</Link>
+                <Link href={`/receipts/${row.receiptId}`} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{t("keptRow", { item: name(row), quantity: showQuantity(row.quantity), unit: row.unit })}</Link>
                 <span className="block">{row.note}</span>
                 <span className="block text-ink-soft">{t("entry", { day: day(row.date) })}</span>
               </li>
