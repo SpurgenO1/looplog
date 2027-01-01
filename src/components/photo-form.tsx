@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import type { FormAction } from "@/lib/form-state";
 import { ActionForm } from "./form";
+import { Icon } from "./icons";
 import { SECONDARY } from "./looks";
 
 /** A phone photo is often 5 MB. Making it smaller here saves mobile data. The server checks it in any case. */
@@ -41,7 +42,7 @@ export function PhotoField({ label, hint }: { label: string; hint: string }) {
         id={id} type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby={`${id}-hint`} className="peer sr-only"
         onChange={(event) => setChosen(event.target.files?.[0]?.name ?? "")}
       />
-      <label htmlFor={id} className={`${SECONDARY} cursor-pointer border-dashed peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2`}>{label}</label>
+      <label htmlFor={id} className={`${SECONDARY} cursor-pointer border-dashed peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2`}><Icon name="camera" />{label}</label>
       {chosen && <p className="wrap-anywhere">{t("photoChosen", { name: chosen })}</p>}
       <p id={`${id}-hint`} className="text-ink-soft">{hint}</p>
     </div>

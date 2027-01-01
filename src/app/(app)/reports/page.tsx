@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { TextField } from "@/components/fields";
 import { Problem } from "@/components/form";
-import { PRIMARY, SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, HEADING, LINK_INSIDE, NOTICE, PRIMARY, ROW, ROWS, SECONDARY, TAB, TITLE } from "@/components/looks";
+import { Empty } from "@/components/parts";
 import { nameIn } from "@/i18n/name";
 import { showDay } from "@/i18n/time";
 import { writeDay } from "@/lib/dates";
@@ -31,7 +33,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     .filter((part) => part === "atStart" || part === "sent" || part === "atEnd" || line[part] !== "0");
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("title")}</h1>
+      <h1 className={TITLE}>{t("title")}</h1>
       <p className="mt-2">{t("help")} {words("receipts.askAccountant")}</p>
 
       <nav aria-label={t("period")} className="mt-4 flex flex-wrap gap-2">
@@ -40,46 +42,46 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           return (
             <Link
               key={name} href={`/reports?${address}`} aria-current={address === here ? "page" : undefined}
-              className="flex min-h-11 items-center rounded-md border border-ink-soft px-3 aria-[current]:bg-ink aria-[current]:text-paper"
+              className={TAB}
             >
               {t(`periods.${name}`)}
             </Link>
           );
         })}
       </nav>
-      <form key={here} className="mt-4 grid items-end gap-3 sm:grid-cols-2">
+      <form key={here} className={`${CARD} mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]`}>
         <TextField label={t("from")} name="from" type="date" defaultValue={writeDay(period.from)} />
         <TextField label={t("to")} name="to" type="date" defaultValue={writeDay(period.to)} />
-        <button className={`${SECONDARY} sm:col-span-2`}>{t("show")}</button>
+        <button className={SECONDARY}>{t("show")}</button>
       </form>
       {wrong && <div className="mt-4"><Problem>{t("wrongPeriod")}</Problem></div>}
 
-      <h2 className="mt-8 text-xl font-bold">{t("days", { from: day(period.from), to: day(period.to) })}</h2>
+      <h2 className={`${HEADING} mt-8`}>{t("days", { from: day(period.from), to: day(period.to) })}</h2>
       <ul className="mt-2">
         <li>{t("issued", { count: counts.issued })}</li>
         {counts.cancelled > 0 && <li>{t("cancelled", { count: counts.cancelled })}</li>}
         {counts.pastLimit > 0 && (
-          <li><Link href="/alerts" className="inline-flex min-h-11 items-center underline underline-offset-4">{t("pastLimit", { count: counts.pastLimit })}</Link></li>
+          <li><Link href="/alerts" className={LINK_INSIDE}>{t("pastLimit", { count: counts.pastLimit })}</Link></li>
         )}
       </ul>
       {query.problem === "tooMuch" && <div className="mt-4"><Problem>{t("tooMuch")}</Problem></div>}
-      <a href={`/reports/file?${here}`} download className={`${PRIMARY} mt-4 flex items-center justify-center`}>{t("download")}</a>
-      <p className="mt-1 text-ink-soft">{t("downloadHelp")}</p>
+      <a href={`/reports/file?${here}`} download className={`${PRIMARY} mt-3 sm:w-fit`}><Icon name="download" />{t("download")}</a>
+      <p className="mt-2 text-ink-soft">{t("downloadHelp")}</p>
 
-      <h2 className="mt-8 text-xl font-bold">{t("statement")}</h2>
+      <h2 className={`${HEADING} mt-8`}>{t("statement")}</h2>
       <p className="text-ink-soft">{t("statementHelp")}</p>
-      {statement.length === 0 && <p className="mt-2">{t("empty")}</p>}
+      {statement.length === 0 && <Empty icon="reports" small>{t("empty")}</Empty>}
       {statement.map((firm) => (
-        <section key={firm.jobWorkerId} className="mt-4 rounded-md border border-ink-soft p-4 wrap-anywhere">
+        <section key={firm.jobWorkerId} className={`${CARD} mt-4`}>
           <h3 className="text-lg font-bold">{firm.jobWorker}</h3>
           {firm.gstin && <p className="text-ink-soft">GSTIN {firm.gstin}</p>}
           <ul className="divide-y divide-rule">
             {firm.lines.map((line) => (
               <li key={line.code} className="py-3">
-                <p className="font-semibold">{nameIn(language, line)}</p>
+                <p className="font-bold">{nameIn(language, line)}</p>
                 <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-4">
                   {numbers(line).map((part) => (
-                    <div key={part} className={`col-span-2 grid grid-cols-subgrid ${part === "atEnd" ? "border-t border-rule font-semibold" : ""}`}>
+                    <div key={part} className={`col-span-2 grid grid-cols-subgrid ${part === "atEnd" ? "mt-1 border-t border-edge pt-1 font-bold" : ""}`}>
                       <dt>{t(part)}</dt>
                       <dd className="text-right">{showQuantity(line[part])} {line.unit}</dd>
                     </div>
@@ -92,13 +94,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </section>
       ))}
 
-      <h2 className="mt-8 text-xl font-bold">{t("kept")}</h2>
-      <p className="mt-2 rounded-md bg-copy-yellow px-4 py-3">{words("receipts.askAccountant")}</p>
+      <h2 className={`${HEADING} mt-8`}>{t("kept")}</h2>
+      <div className={`${NOTICE} mt-3`}><Icon name="warning" /><p>{words("receipts.askAccountant")}</p></div>
       {kept.length === 0 ? <p className="mt-2">{t("keptNone")}</p> : (
-        <ul className="mt-2 divide-y divide-rule border-y border-rule">
+        <ul className={`${ROWS} mt-3`}>
           {kept.map((row, i) => (
-            <li key={i} className="py-3 wrap-anywhere">
-              <Link href={`/receipts/${row.receiptId}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{row.jobWorker}, {day(row.date)}</Link>
+            <li key={i} className={ROW}>
+              <Link href={`/receipts/${row.receiptId}`} className={LINK_INSIDE}>{row.jobWorker}, {day(row.date)}</Link>
               <p>{t("keptRow", {
                 quantity: showQuantity(row.quantity), unit: row.unit, item: nameIn(language, { name: row.scrapName, nameTa: row.scrapNameTa }),
                 used: showQuantity(row.usedUp), usedUnit: row.usedUnit, source: nameIn(language, row),
@@ -109,10 +111,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </ul>
       )}
 
-      <h2 className="mt-8 text-xl font-bold">{t("lists")}</h2>
+      <h2 className={`${HEADING} mt-8`}>{t("lists")}</h2>
       <p className="text-ink-soft">{t("listsHelp")}</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        {LISTS.map((kind) => <a key={kind} href={`/reports/lists/${kind}`} download className={`${SECONDARY} flex items-center justify-center`}>{words(`excel.kinds.${kind}`)}</a>)}
+        {LISTS.map((kind) => <a key={kind} href={`/reports/lists/${kind}`} download className={SECONDARY}><Icon name="download" />{words(`excel.kinds.${kind}`)}</a>)}
       </div>
     </>
   );

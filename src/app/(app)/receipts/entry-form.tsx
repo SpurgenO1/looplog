@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { SelectField, TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, INSET, SECONDARY } from "@/components/looks";
 import { showQuantity } from "@/lib/decimal";
 import { findRule, isMissing, OUTCOMES, workOut, type Rule } from "@/modules/receipt/count";
 import { correct, enter } from "./actions";
@@ -86,7 +87,7 @@ function LineFields({ row, change, items, rules, zeroHint }: { row: Row; change:
         />
       )}
       {line?.other && line.used && (
-        <p role="status" className="rounded-md bg-rule/50 px-4 py-2">{t("usesUp", { quantity: showQuantity(line.used), unit: line.source.unit, item: line.source.name })}</p>
+        <p role="status" className={INSET}>{t("usesUp", { quantity: showQuantity(line.used), unit: line.source.unit, item: line.source.name })}</p>
       )}
       {row.outcome === "SCRAP" && (
         <>
@@ -117,7 +118,7 @@ function Totals({ rows, items, rules }: { rows: Row[]; items: Item[]; rules: Rul
   }
   if (used.size === 0) return null;
   return (
-    <div role="status" className="rounded-md bg-copy-yellow px-4 py-3">
+    <div role="status" className="rounded-xl bg-copy-yellow px-4 py-3 wrap-anywhere">
       <p className="font-bold">{t("check")}</p>
       {[...used].map(([item, quantity]) => {
         const left = new Decimal(item.held ?? 0).minus(quantity);
@@ -150,15 +151,15 @@ export function EntryForm({ jobWorkerId, items, rules, keepsScrap, requestId, to
       <TextField label={t("date")} name="receivedDate" type="date" max={today} defaultValue={today} />
       <TextField label={t("paper")} name="workerDocNumber" maxLength={40} autoComplete="off" />
       {rows.map((row, i) => (
-        <fieldset key={row.key} className="grid gap-4 rounded-md border border-ink-soft p-4 pt-2">
-          <legend className="px-1 font-bold">{challans("line", { n: i + 1 })}</legend>
+        <fieldset key={row.key} className={`${CARD} grid gap-4`}>
+          <legend className="rounded-lg bg-ink px-3 py-0.5 font-bold text-paper">{challans("line", { n: i + 1 })}</legend>
           <LineFields row={row} change={(to) => change(row.key, to)} items={items} rules={rules} />
           {rows.length > 1 && (
             <button type="button" className={SECONDARY} onClick={() => setRows((now) => now.filter(({ key }) => key !== row.key))}>{challans("removeLine", { n: i + 1 })}</button>
           )}
         </fieldset>
       ))}
-      <button type="button" className={SECONDARY} onClick={add}>{t("addLine")}</button>
+      <button type="button" className={SECONDARY} onClick={add}><Icon name="add" />{t("addLine")}</button>
       <TextField label={t("notes")} name="notes" maxLength={300} autoComplete="off" />
       <Totals rows={rows} items={items} rules={rules} />
       <p className="text-ink-soft">{t("saveHint")}</p>

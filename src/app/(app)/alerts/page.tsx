@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Icon } from "@/components/icons";
 import { pageNumber, Pager } from "@/components/list";
+import { CARD, HEADING, LINK, LINK_INSIDE, ROW, ROWS, TITLE } from "@/components/looks";
+import { Empty } from "@/components/parts";
 import { inCompany } from "@/lib/db";
 import { appUrl, READERS, requireMember, STAFF } from "@/modules/auth/current";
 import { findAlerts } from "@/modules/dashboard";
@@ -20,25 +23,25 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const staff = STAFF.some((role) => role === me.role);
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("out.alerts")}</h1>
+      <h1 className={TITLE}>{t("out.alerts")}</h1>
       <p className="mt-2">{t("out.alertsHelp")}</p>
-      {rows.length === 0 && <p className="mt-6">{t("out.calm")}</p>}
-      <ul className="mt-6 grid gap-6">
+      {rows.length === 0 && <Empty icon="check">{t("out.calm")}</Empty>}
+      <ul className="mt-5 grid gap-5">
         {rows.map((row) => (
-          <li key={row.id} className="rounded-md border border-ink-soft p-4">
-            <h2 className="text-xl font-bold wrap-anywhere">
-              <Link href={`/pending/${row.id}`} className="flex min-h-11 items-center underline underline-offset-4">{row.name}</Link>
+          <li key={row.id} className={ROWS}>
+            <h2 className={`${HEADING} px-4 py-1.5`}>
+              <Link href={`/pending/${row.id}`} className={`${LINK} justify-between no-underline`}>{row.name}<Icon name="open" size="size-5" /></Link>
             </h2>
             <ul className="divide-y divide-rule">{row.lines.map((line) => <OutRow key={line.id} line={line} canMatch={staff} />)}</ul>
-            {row.moreLines && <Link href={`/pending/${row.id}`} className="flex min-h-11 items-center underline underline-offset-4">{t("out.seeAll")}</Link>}
-            <ReminderBox jobWorkerId={row.id} reminder={reminders.get(row.id)!} since={row.since} canRemind={staff} />
+            {row.moreLines && <p className="px-4 py-1"><Link href={`/pending/${row.id}`} className={LINK_INSIDE}>{t("out.seeAll")}</Link></p>}
+            <div className={ROW}><ReminderBox jobWorkerId={row.id} reminder={reminders.get(row.id)!} since={row.since} canRemind={staff} /></div>
           </li>
         ))}
       </ul>
       <Pager page={page} more={more} labels={[t("list.previous"), t("list.next")]} />
-      <p className="mt-8 rounded-md border border-rule p-4">
+      <p className={`${CARD} mt-8`}>
         {t("out.limitHelp")} {t("receipts.askAccountant")}
-        {me.role === "OWNER" && <Link href="/settings/limits" className="flex min-h-11 items-center underline underline-offset-4">{t("home.limits")}</Link>}
+        {me.role === "OWNER" && <Link href="/settings/limits" className={LINK}>{t("home.limits")}</Link>}
       </p>
     </>
   );

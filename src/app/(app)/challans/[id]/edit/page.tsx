@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
+import { TITLE } from "@/components/looks";
 import { nameIn } from "@/i18n/name";
 import { today, writeDay } from "@/lib/dates";
 import { isId } from "@/lib/form";
@@ -19,7 +20,7 @@ export default async function EditChallanPage({ params }: { params: Promise<{ id
   const t = await getTranslations("challans");
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold leading-snug">{t("change")}</h1>
+      <h1 className={`${TITLE} mb-5`}>{t("change")}</h1>
       <ChallanForm
         jobWorkers={jobWorkers} sources={SOURCES} requestId="" today={today()}
         items={items.map((item) => ({ ...item, name: `${nameIn(language, item)} (${item.code})` }))}

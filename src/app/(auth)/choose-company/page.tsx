@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { CARD, TITLE } from "@/components/looks";
+import { FirstLetter } from "@/components/parts";
 import { currentSession } from "@/modules/auth/current";
 import { goBackTo, withNext } from "@/modules/auth/next";
 import { pickCompany } from "../actions";
@@ -11,17 +13,20 @@ export default async function ChooseCompanyPage({ searchParams }: { searchParams
   const companies = session.state === "choose" ? session.companies : session.me.companies;
   const t = await getTranslations();
   return (
-    <>
-      <h1 className="text-2xl font-bold leading-snug">{t("choose.title")}</h1>
-      <form action={pickCompany} className="mt-6 grid gap-3">
+    <div className="mx-auto max-w-md sm:pt-6">
+      <h1 className={TITLE}>{t("choose.title")}</h1>
+      <form action={pickCompany} className="mt-5 grid gap-3">
         {next && <input type="hidden" name="next" value={next} />}
         {companies.map((company) => (
-          <button key={company.membershipId} name="membershipId" value={company.membershipId} className="rounded-md border border-ink-soft p-4 text-left">
-            <span className="block text-lg font-semibold">{company.companyName}</span>
-            <span className="text-ink-soft">{t(`roles.${company.role}`)}</span>
+          <button key={company.membershipId} name="membershipId" value={company.membershipId} className={`${CARD} flex items-center gap-3 text-left transition-colors hover:border-carbon active:bg-carbon-soft`}>
+            <FirstLetter name={company.companyName} />
+            <span className="min-w-0">
+              <span className="block text-lg font-bold">{company.companyName}</span>
+              <span className="text-ink-soft">{t(`roles.${company.role}`)}</span>
+            </span>
           </button>
         ))}
       </form>
-    </>
+    </div>
   );
 }

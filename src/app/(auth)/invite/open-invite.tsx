@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { TextField } from "@/components/fields";
 import { ActionForm, Problem } from "@/components/form";
+import { CARD, LINK, TITLE } from "@/components/looks";
 import type { InvitePreview } from "@/modules/auth/invites";
 import { readInvite, pressInvite } from "../actions";
 
@@ -34,9 +35,9 @@ export function OpenInvite() {
   if (!invite?.ok) {
     return (
       <div className="mx-auto grid max-w-md gap-4">
-        <h1 className="text-2xl font-bold leading-snug">{invite ? t("invite.problem") : t("broken.title")}</h1>
+        <h1 className={TITLE}>{invite ? t("invite.problem") : t("broken.title")}</h1>
         <Problem>{invite ? t(`errors.${invite.error}`) : t("broken.text")}</Problem>
-        <Link href="/login" className="flex min-h-11 items-center underline underline-offset-4">{t("invite.toLogin")}</Link>
+        <Link href="/login" className={LINK}>{t("invite.toLogin")}</Link>
       </div>
     );
   }
@@ -49,8 +50,8 @@ export function OpenInvite() {
   ];
   return (
     <div className="mx-auto grid max-w-md gap-5">
-      <h1 className="text-2xl font-bold leading-snug">{t("invite.title", { company: invite.companyName })}</h1>
-      <dl className="grid gap-2 rounded-md border border-rule p-4 wrap-anywhere">
+      <h1 className={TITLE}>{t("invite.title", { company: invite.companyName })}</h1>
+      <dl className={`${CARD} grid gap-2`}>
         {facts.map(([name, value]) => (
           <div key={name}><dt className="text-ink-soft">{name}</dt><dd className="text-lg font-semibold">{value}</dd></div>
         ))}

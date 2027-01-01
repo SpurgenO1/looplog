@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { SelectField, TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { FOLD, SECONDARY } from "@/components/looks";
+import { CARD, FOLD, HEADING, SECONDARY, SHEET, TITLE } from "@/components/looks";
+import { Empty } from "@/components/parts";
 import { READERS, requireMember, STAFF } from "@/modules/auth/current";
 import { listUnits, type UnitRow } from "@/modules/masters/units";
 import { startUnits, storeUnit } from "./actions";
@@ -24,14 +25,14 @@ export default async function UnitsPage() {
   );
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("title")}</h1>
-      {units.length === 0 && <p className="mt-4">{t("empty")}</p>}
+      <h1 className={TITLE}>{t("title")}</h1>
+      {units.length === 0 && <Empty icon="units">{t("empty")}</Empty>}
       {units.length === 0 && canChange && (
         <div className="mt-4"><ActionForm action={startUnits} submit={t("addCommon")} look={SECONDARY} /></div>
       )}
-      <ul className="mt-6 grid gap-3">
+      <ul className="mt-5 grid items-start gap-3 sm:grid-cols-2">
         {units.map((unit) => (
-          <li key={unit.id} className="rounded-md border border-ink-soft px-4 pt-3 wrap-anywhere">
+          <li key={unit.id} className={`${SHEET} px-4 pt-3`}>
             <h2 className="text-lg font-bold">{unit.code}</h2>
             <p className="pb-3">{unit.name}, {t(`decimals${unit.decimals}` as "decimals0")}</p>
             {canChange && (
@@ -49,8 +50,8 @@ export default async function UnitsPage() {
         ))}
       </ul>
       {canChange && (
-        <section className="mt-8 grid gap-4">
-          <h2 className="text-xl font-bold">{t("add")}</h2>
+        <section className={`${CARD} mt-8 grid gap-4`}>
+          <h2 className={HEADING}>{t("add")}</h2>
           <ActionForm action={storeUnit} submit={t("add")} clear>{fields()}</ActionForm>
         </section>
       )}

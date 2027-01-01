@@ -2,7 +2,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CheckField, TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
 import { NotUsedNow } from "@/components/list";
-import { FOLD } from "@/components/looks";
+import { CARD, FOLD, HEADING, SHEET, TITLE } from "@/components/looks";
+import { Empty } from "@/components/parts";
 import { nameIn } from "@/i18n/name";
 import { READERS, requireMember, STAFF } from "@/modules/auth/current";
 import { listProcesses, type ProcessRow } from "@/modules/masters/processes";
@@ -24,11 +25,11 @@ export default async function ProcessesPage() {
   );
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("title")}</h1>
-      {processes.length === 0 && <p className="mt-4">{t("empty")}</p>}
-      <ul className="mt-6 grid gap-3">
+      <h1 className={TITLE}>{t("title")}</h1>
+      {processes.length === 0 && <Empty icon="processes">{t("empty")}</Empty>}
+      <ul className="mt-5 grid items-start gap-3 sm:grid-cols-2">
         {processes.map((process) => (
-          <li key={process.id} className="rounded-md border border-ink-soft px-4 pt-3 wrap-anywhere">
+          <li key={process.id} className={`${SHEET} px-4 pt-3`}>
             <h2 className="pb-3 text-lg font-bold">{nameIn(language, process)} {!process.isActive && <NotUsedNow />}</h2>
             {canChange && (
               <details className={FOLD}>
@@ -46,8 +47,8 @@ export default async function ProcessesPage() {
         ))}
       </ul>
       {canChange && (
-        <section className="mt-8 grid gap-4">
-          <h2 className="text-xl font-bold">{t("add")}</h2>
+        <section className={`${CARD} mt-8 grid gap-4`}>
+          <h2 className={HEADING}>{t("add")}</h2>
           <ActionForm action={storeProcess} submit={t("add")} clear>{fields()}</ActionForm>
         </section>
       )}

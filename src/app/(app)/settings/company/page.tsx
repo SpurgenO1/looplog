@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { CompanyFields } from "@/components/company-fields";
 import { SelectField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { SECONDARY } from "@/components/looks";
+import { CARD, HEADING, SECONDARY, TITLE } from "@/components/looks";
 import { OWNER_ONLY, requireMember } from "@/modules/auth/current";
 import { readCompanyDetails, readMethod } from "@/modules/company";
 import { METHODS } from "@/modules/matching/engine";
@@ -15,10 +15,10 @@ export default async function CompanyPage() {
   const matching = await getTranslations("matching");
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold leading-snug">{t("title")}</h1>
-      <ActionForm action={saveCompany} submit={t("save")}><CompanyFields company={company} /></ActionForm>
-      <section className="mt-10">
-        <h2 className="text-xl font-bold">{matching("setting")}</h2>
+      <h1 className={`${TITLE} mb-5`}>{t("title")}</h1>
+      <div className={CARD}><ActionForm action={saveCompany} submit={t("save")}><CompanyFields company={company} /></ActionForm></div>
+      <section className={`${CARD} mt-6`}>
+        <h2 className={HEADING}>{matching("setting")}</h2>
         <p className="mt-2">{matching("settingHelp")}</p>
         <dl className="my-4 grid gap-3">
           {METHODS.map((name) => <div key={name}><dt className="font-semibold">{matching(`methods.${name}`)}</dt><dd className="text-ink-soft">{matching(`methodHelp.${name}`)}</dd></div>)}

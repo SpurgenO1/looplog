@@ -38,7 +38,7 @@ export function ChooseForm({ lines, children }: { lines: ChoiceLine[]; children:
               );
             })}
             {line.open.length > 0 && (
-              <p role="status" className={`rounded-md px-4 py-2 ${total.gt(line.left) ? "bg-copy-pink" : "bg-rule/50"}`}>
+              <p role="status" className={`rounded-xl px-4 py-3 font-semibold ${total.gt(line.left) ? "bg-copy-pink" : "bg-desk"}`}>
                 {t("chosen", { chosen: showQuantity(total), left: showQuantity(line.left), unit: line.unit })}
               </p>
             )}

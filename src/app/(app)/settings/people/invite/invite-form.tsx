@@ -21,7 +21,7 @@ export function InviteForm({ firms }: { firms: { id: string; name: string }[] })
     return (
       <div className="grid gap-4">
         <InviteReady ready={state.ready} />
-        <Link href="/settings/people" className={`${SECONDARY} flex items-center justify-center`}>{t("inviteReady.done")}</Link>
+        <Link href="/settings/people" className={SECONDARY}>{t("inviteReady.done")}</Link>
       </div>
     );
   }
@@ -30,8 +30,8 @@ export function InviteForm({ firms }: { firms: { id: string; name: string }[] })
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">{t("inviteForm.role")}</legend>
         {ROLES.map((name) => (
-          <label key={name} className="flex gap-3 rounded-md border border-ink-soft p-3 has-checked:bg-copy-yellow">
-            <input type="radio" name="role" value={name} checked={role === name} onChange={() => setRole(name)} className="mt-1 size-5 shrink-0 accent-ink" />
+          <label key={name} className="flex cursor-pointer gap-3 rounded-xl border border-edge bg-paper p-3 has-checked:border-carbon has-checked:bg-carbon-soft">
+            <input type="radio" name="role" value={name} checked={role === name} onChange={() => setRole(name)} className="mt-1 size-5 shrink-0 accent-carbon" />
             <span>
               <span className="block font-semibold">{t(`roles.${name}`)}</span>
               {t(`roleHelp.${name}`)}
@@ -53,7 +53,7 @@ export function InviteForm({ firms }: { firms: { id: string; name: string }[] })
       <TextField label={t("person.name")} name="name" autoComplete="off" />
       <PhoneField label={t("person.phone")} name="phone" autoComplete="off" />
       {state?.error && <Problem>{t(`errors.${state.error}`)}</Problem>}
-      <button disabled={busy} className={PRIMARY}>{t("inviteForm.submit")}</button>
+      <button disabled={busy} className={`${PRIMARY} sm:justify-self-start`}>{t("inviteForm.submit")}</button>
     </form>
   );
 }

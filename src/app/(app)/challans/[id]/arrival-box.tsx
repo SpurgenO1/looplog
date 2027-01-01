@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { FOLD, PRIMARY, SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, FOLD, LINK, PRIMARY, SECONDARY } from "@/components/looks";
 import type { Role } from "@/generated/prisma/enums";
 import { nameIn } from "@/i18n/name";
 import { showDay, showTime } from "@/i18n/time";
@@ -44,12 +45,12 @@ export async function ArrivalBox({ challan, role }: { challan: ChallanView; role
       {count.note && <p>{t("noteIs", { note: count.note })}</p>}
       <p className="text-ink-soft">{t("cameOn", { day: showDay(language, count.receivedDate) })}</p>
       <p className="text-ink-soft">{t(count.source === "STAFF" ? "STAFF" : "countedBy")}: {t("sentBy", { who: count.who ?? challan.from.name, time: showTime(language, count.at) })}</p>
-      {count.signedPhotoId && <a href={`/photos/${count.signedPhotoId}`} target="_blank" className="flex min-h-11 items-center underline underline-offset-4">{t("signedPhoto")}</a>}
+      {count.signedPhotoId && <a href={`/photos/${count.signedPhotoId}`} target="_blank" className={LINK}><Icon name="camera" />{t("signedPhoto")}</a>}
     </div>
   );
 
   return (
-    <section className={`mt-4 grid gap-3 rounded-md border p-4 ${state === "DIFFERS" ? "border-ink bg-copy-pink/40" : "border-ink-soft"}`}>
+    <section className={`${CARD} mt-5 grid gap-3 ${state === "DIFFERS" ? "ring-2 ring-copy-pink" : ""}`}>
       <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">{t("title")} {arrival && <ArrivalMark arrival={arrival} />}</h2>
       {counts[0] && show(counts[0], state === "DIFFERS" || !arrival)}
       {state === "SETTLED" && settled && <p className="wrap-anywhere">{t("settledNote", { note: settled.note })}</p>}
@@ -57,7 +58,7 @@ export async function ArrivalBox({ challan, role }: { challan: ChallanView; role
       {mine && canCount && (
         <Link
           href={`/challans/${challan.id}/confirm`}
-          className={state === "WAITING" || state === "RECOUNT" ? `${PRIMARY} flex items-center justify-center` : "flex min-h-11 items-center underline underline-offset-4"}
+          className={state === "WAITING" || state === "RECOUNT" ? PRIMARY : LINK}
         >
           {t(counts.some((count) => count.source === "JOB_WORKER") ? "again" : "confirm")}
         </Link>

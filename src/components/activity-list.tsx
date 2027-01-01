@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import { ROW, ROWS } from "@/components/looks";
 import { showDay, showTime } from "@/i18n/time";
 import { readDay } from "@/lib/dates";
 import { showPhone } from "@/lib/phone";
@@ -75,9 +76,9 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
       .concat(after.reason ? `${t("activity.field.reason")}: ${text(after.reason)}` : []);
 
   return (
-    <ol className="mt-6 divide-y divide-rule border-y border-rule">
+    <ol className={`${ROWS} mt-4`}>
       {rows.map((row) => (
-        <li key={row.id} className="grid gap-1 py-3 wrap-anywhere">
+        <li key={row.id} className={`${ROW} grid gap-1`}>
           <p>{sentence(row)}</p>
           {changes(row).map((change) => <p key={change} className="text-ink-soft">{change}</p>)}
           <p className="text-ink-soft">

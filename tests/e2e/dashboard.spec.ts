@@ -226,13 +226,13 @@ test("each person can do only what their role allows, also with a copied request
   expect(await rules()).toBe(before + 1);
 });
 
-test("the menu is at the bottom on a phone and on top on a computer, and shows where you are", async ({ page }, info) => {
+test("the menu is at the bottom on a phone and at the side on a computer, and shows where you are", async ({ page }, info) => {
   await startCompany(page);
   const menu = page.getByRole("navigation", { name: "Main" });
   const [box, heading] = [(await menu.boundingBox())!, (await page.getByRole("heading", { level: 1 }).boundingBox())!];
   const { height } = page.viewportSize()!;
   if (info.project.name === "small phone") expect(box.y + box.height).toBe(height);
-  else expect(box.y + box.height).toBeLessThan(heading.y);
+  else expect(box.x + box.width).toBeLessThan(heading.x);
   const places = { Home: "/", Challans: "/challans", Inward: "/receipts", Alerts: "/alerts", Menu: "/menu" };
   await expect(menu.getByRole("link")).toHaveText(Object.keys(places));
   for (const [name, path] of Object.entries(places)) {

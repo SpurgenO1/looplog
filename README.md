@@ -18,6 +18,7 @@ A phone-friendly web app for small Indian manufacturers that send goods for job 
 
 Before real use: an accountant should look at the challan, the report and the return limits, and somebody who speaks Tamil every day should read the Tamil words.
 
+- [Handover: start here if you are new to the code](docs/handover.md)
 - [How to run it](docs/run.md)
 - [Backup and restore](docs/backup.md)
 - [Putting it on the internet](docs/go-live.md)

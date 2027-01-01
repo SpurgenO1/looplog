@@ -176,7 +176,8 @@ describe("corrections", () => {
   test("two people correcting the same line at once: one is saved, one is told to try again", async () => {
     const { owner, issued } = await workshop();
     const id = await issued();
-    const results = await Promise.all([change(owner, id, "90"), change(owner, id, "80")]);
+    const line = (await readChallan(owner, id))!.lines[0]!; // both look first, and see the same quantity
+    const results = await Promise.all(["90", "80"].map((quantity) => correctLine(owner, { lineId: line.id, quantity, reason: "typed wrong", seen: line.balance!.sent })));
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     expect(results.find((result) => !result.ok)).toEqual({ ok: false, error: "tryAgain" });
     expect(["90", "80"]).toContain((await balance(owner, id))!.sent);

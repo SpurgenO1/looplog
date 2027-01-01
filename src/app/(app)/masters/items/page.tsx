@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Icon } from "@/components/icons";
 import { NotUsedNow, pageNumber, Pager, SearchForm } from "@/components/list";
-import { PRIMARY } from "@/components/looks";
+import { PRIMARY, ROWS } from "@/components/looks";
+import { Empty, PageHead, RowLink } from "@/components/parts";
 import { nameIn } from "@/i18n/name";
 import { READERS, requireMember, STAFF } from "@/modules/auth/current";
 import { listItems } from "@/modules/masters/items";
@@ -16,24 +18,23 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
   const t = await getTranslations();
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("items.title")}</h1>
-      {STAFF.some((role) => role === me.role) && (
-        <Link href="/masters/items/new" className={`${PRIMARY} mt-4 flex items-center justify-center`}>{t("items.add")}</Link>
-      )}
+      <PageHead title={t("items.title")}>
+        {STAFF.some((role) => role === me.role) && <Link href="/masters/items/new" className={PRIMARY}><Icon name="add" />{t("items.add")}</Link>}
+      </PageHead>
       <SearchForm search={search} />
-      {rows.length === 0 && <p className="mt-6">{search ? t("list.noMatch") : t("items.empty")}</p>}
-      <ul className="mt-4 divide-y divide-rule">
+      {rows.length === 0 && <Empty icon={search ? "search" : "items"}>{search ? t("list.noMatch") : t("items.empty")}</Empty>}
+      {rows.length > 0 && <ul className={`${ROWS} mt-4`}>
         {rows.map((item) => (
-          <li key={item.id} className="wrap-anywhere">
-            <Link href={`/masters/items/${item.id}`} className="block py-3">
-              <span className="block text-lg font-semibold underline underline-offset-4">{nameIn(language, item)} {!item.isActive && <NotUsedNow />}</span>
+          <li key={item.id}>
+            <RowLink href={`/masters/items/${item.id}`}>
+              <span className="text-lg font-bold">{nameIn(language, item)} {!item.isActive && <NotUsedNow />}</span>
               <span className="text-ink-soft">
                 {item.code}, {item.unit}{item.goodsClass !== "INPUT" && `, ${t(`goods.${item.goodsClass}`)}`}
               </span>
-            </Link>
+            </RowLink>
           </li>
         ))}
-      </ul>
+      </ul>}
       <Pager page={page} more={more} search={search} labels={[t("list.previous"), t("list.next")]} />
     </>
   );

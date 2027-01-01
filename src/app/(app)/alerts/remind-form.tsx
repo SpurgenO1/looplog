@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/icons";
 
 /**
  * A plain form that opens WhatsApp in another window, so no browser blocks it as a pop-up.
@@ -19,7 +20,7 @@ export function RemindForm({ jobWorkerId, label, look }: { jobWorkerId: string; 
   return (
     <form action="/alerts/remind" method="post" target="_blank" rel="noopener" onSubmit={waitForReturn} className="grid">
       <input type="hidden" name="jobWorkerId" value={jobWorkerId} />
-      <button className={look}>{label}</button>
+      <button className={`${look} sm:justify-self-start`}><Icon name="message" />{label}</button>
     </form>
   );
 }

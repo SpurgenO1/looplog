@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useState } from "react";
 import { Problem } from "@/components/form";
+import { Icon } from "@/components/icons";
 import { PRIMARY, SECONDARY } from "@/components/looks";
 import type { ReadyLink } from "@/modules/people/link";
 import { makeNewLink, type LinkState } from "./actions";
@@ -12,11 +13,11 @@ export function InviteReady({ ready }: { ready: ReadyLink }) {
   const t = useTranslations("inviteReady");
   const [copied, setCopied] = useState(false);
   return (
-    <section role="status" className="grid gap-3 rounded-md bg-copy-yellow p-4">
+    <section role="status" className="grid gap-3 rounded-2xl bg-copy-green p-4">
       <h2 className="text-lg font-bold">{t("title", { name: ready.name })}</h2>
       <p>{t("once")}</p>
-      <a href={ready.whatsapp} target="_blank" rel="noreferrer" className={`${PRIMARY} flex items-center justify-center`}>{t("whatsapp")}</a>
-      <input readOnly value={ready.link} aria-label={t("link")} onFocus={(event) => event.target.select()} className="min-h-11 w-full rounded-md border border-ink-soft bg-paper px-3" />
+      <a href={ready.whatsapp} target="_blank" rel="noreferrer" className={PRIMARY}><Icon name="message" />{t("whatsapp")}</a>
+      <input readOnly value={ready.link} aria-label={t("link")} onFocus={(event) => event.target.select()} className="min-h-11 w-full rounded-xl border border-edge bg-paper px-3" />
       <button
         type="button"
         className={SECONDARY}
@@ -48,7 +49,7 @@ export function NewLink({ membershipId, hint }: { membershipId: string; hint: st
       <input type="hidden" name="membershipId" value={membershipId} />
       <p>{hint}</p>
       {state?.error && <Problem>{t(`errors.${state.error}`)}</Problem>}
-      <button disabled={busy} className={SECONDARY}>{t("people.makeLink")}</button>
+      <button disabled={busy} className={`${SECONDARY} sm:justify-self-start`}>{t("people.makeLink")}</button>
     </form>
   );
 }

@@ -160,7 +160,8 @@ describe("the owner changes a limit", () => {
     const { seen } = await limit();
     const input = { goodsClass: "INPUT" as const, months: 24, alertDays: [60], from, seen };
     expect(await Promise.all([changeLimit(owner, input), changeLimit(owner, input)])).toEqual(["ok", "ok"]);
-    const both = await Promise.all([changeLimit(owner, { ...input, months: 6, seen: (await limit()).seen }), changeLimit(second, { ...input, months: 9, seen: (await limit()).seen })]);
+    const now = { ...input, seen: (await limit()).seen }; // both look first, and see the same rule
+    const both = await Promise.all([changeLimit(owner, { ...now, months: 6 }), changeLimit(second, { ...now, months: 9 })]);
     expect(both.sort()).toEqual(["limitChanged", "ok"]);
     expect(Number((await admin.query("SELECT count(*) FROM deadline_rule WHERE company_id = $1 AND goods_class = 'INPUT'", [owner.companyId])).rows[0].count)).toBe(3);
     expect((await limit()).rows).toHaveLength(2); // the two of the same day count as one

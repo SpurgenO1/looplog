@@ -3,10 +3,16 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useTransition } from "react";
 import type { FormAction } from "@/lib/form-state";
-import { PRIMARY } from "./looks";
+import { Icon } from "./icons";
+import { PRIMARY, SAVED, WRONG } from "./looks";
 
 export function Problem({ children }: { children: React.ReactNode }) {
-  return <p role="alert" className="rounded-md bg-copy-pink px-4 py-3">{children}</p>;
+  return <div className={WRONG}><Icon name="warning" /><p role="alert" className="min-w-0 wrap-anywhere">{children}</p></div>;
+}
+
+/** Says that something worked. */
+export function Done({ children }: { children: React.ReactNode }) {
+  return <div className={SAVED}><Icon name="check" /><p role="status" className="min-w-0 wrap-anywhere">{children}</p></div>;
 }
 
 /**
@@ -44,8 +50,9 @@ export function ActionForm({ action, submit, look = PRIMARY, clear = false, prep
     >
       {children}
       {state?.error && <Problem>{state.line && `${t("list.line", { line: state.line })} `}{t(`errors.${state.error}`)}</Problem>}
-      {state?.done && <p role="status" className="rounded-md bg-copy-yellow px-4 py-3">{t(`done.${state.done}`)}</p>}
-      <button disabled={busy || preparing} className={look}>{submit}</button>
+      {state?.done && <Done>{t(`done.${state.done}`)}</Done>}
+      {/* As wide as a phone, but not as wide as a computer. */}
+      <button disabled={busy || preparing} className={`${look} sm:min-w-[min(14rem,100%)] sm:justify-self-start`}>{submit}</button>
     </form>
   );
 }

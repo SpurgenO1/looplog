@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ActivityList } from "@/components/activity-list";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { DANGER, FOLD, PRIMARY, SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, DANGER, FOLD, HEADING, INSET, LINK_INSIDE, MARK, NOTICE, PRIMARY, SECONDARY, TITLE } from "@/components/looks";
+import { Bar } from "@/components/parts";
 import { PhotoForm } from "@/components/photo-form";
 import { PhotoGrid } from "@/components/photo-grid";
 import { nameIn } from "@/i18n/name";
@@ -61,23 +63,23 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug wrap-anywhere">{challan.number ?? t("draftFor", { name: to.name })}</h1>
+      <h1 className={TITLE}>{challan.number ?? t("draftFor", { name: to.name })}</h1>
       <p className="mt-2">
-        <span className={`rounded-md px-2 py-0.5 font-semibold ${draft ? "bg-copy-yellow" : issued ? "border border-ink-soft" : "bg-copy-pink"}`}>{t(`is${status}`)}</span>
+        <span className={`${MARK} ${draft ? "bg-copy-yellow" : issued ? "bg-carbon-soft text-carbon" : "bg-copy-pink"}`}>{t(`is${status}`)}</span>
         {me.role === "JOB_WORKER" && <span className="ml-2">{from.name}</span>}
       </p>
       <ArrivalBox challan={challan} role={me.role} />
-      {challan.source === "OPENING" ? <p className="mt-4 rounded-md border border-rule px-4 py-3">{excel("opening")}</p> : !draft && (
-        <div className="mt-4 grid gap-1">
-          <a href={`/challans/${id}/pdf`} target="_blank" className={`${issued && me.role === "JOB_WORKER" ? SECONDARY : PRIMARY} flex items-center justify-center`}>{t("pdf")}</a>
+      {challan.source === "OPENING" ? <p className={`${CARD} mt-5`}>{excel("opening")}</p> : !draft && (
+        <div className="mt-5 grid gap-2">
+          <a href={`/challans/${id}/pdf`} target="_blank" className={`${issued && me.role === "JOB_WORKER" ? SECONDARY : PRIMARY} sm:justify-self-start`}><Icon name="paper" />{t("pdf")}</a>
           <p className="text-ink-soft">{t("pdfHelp")}</p>
         </div>
       )}
-      <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+      <dl className={`${CARD} mt-5 grid gap-3 sm:grid-cols-2`}>
         {facts.map(([label, value]) => <div key={label} className="wrap-anywhere"><dt className="text-ink-soft">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
       </dl>
 
-      <h2 className="mt-8 text-xl font-bold">{t("items")}</h2>
+      <h2 className={`${HEADING} mt-8`}>{t("items")}</h2>
       <ol className="mt-3 grid gap-3">
         {challan.lines.map((line) => {
           const { balance } = line;
@@ -85,15 +87,16 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
           const back = returns?.get(line.id) ?? [];
           const lastDay = lastDays?.get(line.id);
           return (
-            <li key={line.id} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
+            <li key={line.id} className={CARD}>
               <h3 className="text-lg font-bold">{name(line)}</h3>
-              <p>{nameIn(language, { name: line.process, nameTa: line.processTa })}{line.hsn && `, HSN ${line.hsn}`}</p>
-              <dl className="mt-2 grid grid-cols-2 gap-2">
-                <div><dt className="text-ink-soft">{t(draft ? "quantity" : "sent")}</dt><dd className="text-lg font-semibold">{showQuantity(balance?.sent ?? line.quantity)} {line.unit}</dd></div>
+              <p className="text-ink-soft">{nameIn(language, { name: line.process, nameTa: line.processTa })}{line.hsn && `, HSN ${line.hsn}`}</p>
+              {balance && issued && <div className="mt-3"><Bar sent={balance.sent} pending={balance.pending} /></div>}
+              <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className={INSET}><dt className="text-ink-soft">{t(draft ? "quantity" : "sent")}</dt><dd className="text-xl font-bold">{showQuantity(balance?.sent ?? line.quantity)} {line.unit}</dd></div>
                 {balance && PARTS.filter((part) => Number(balance[part]) !== 0).map((part) => (
-                  <div key={part}><dt className="text-ink-soft">{t(part)}</dt><dd className="text-lg font-semibold">{showQuantity(balance[part])} {line.unit}</dd></div>
+                  <div key={part} className={INSET}><dt className="text-ink-soft">{t(part)}</dt><dd className="text-xl font-bold">{showQuantity(balance[part])} {line.unit}</dd></div>
                 ))}
-                {balance && <div><dt className="text-ink-soft">{t("pending")}</dt><dd className="text-lg font-semibold">{showQuantity(balance.pending)} {line.unit}</dd></div>}
+                {balance && <div className="rounded-xl bg-carbon-soft px-4 py-3"><dt className="text-ink-soft">{t("pending")}</dt><dd className="text-xl font-bold text-carbon">{showQuantity(balance.pending)} {line.unit}</dd></div>}
               </dl>
               {lastDay && <p className="mt-2"><LastDayWords line={lastDay} /></p>}
               {corrected && <p className="mt-2">{t("onPaper", { quantity: showQuantity(line.quantity), unit: line.unit })}</p>}
@@ -104,7 +107,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
                   <ul>
                     {back.map((row, i) => (
                       <li key={i}>
-                        <Link href={`/receipts/${row.receiptId}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                        <Link href={`/receipts/${row.receiptId}`} className={LINK_INSIDE}>
                           {matching("returnRow", { day: day(row.date), quantity: showQuantity(row.quantity), unit: line.unit, outcome: receipts(row.kept ? "KEPT_SCRAP" : row.outcome) })}
                         </Link>
                       </li>
@@ -129,7 +132,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         })}
       </ol>
 
-      <h2 className="mt-8 text-xl font-bold">{t("photos")}</h2>
+      <h2 className={`${HEADING} mt-8`}>{t("photos")}</h2>
       <PhotoGrid
         photos={challan.photos}
         under={(photo, n) => draft && canChange && (
@@ -141,10 +144,13 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
       {draft && canChange && (
         <section className="mt-8 grid gap-4">
           {warnings.length > 0 && (
-            <div className="rounded-md bg-copy-yellow px-4 py-3">
-              <h2 className="font-bold">{t("check")}</h2>
-              <ul className="list-disc pl-5">{warnings.map((words) => <li key={words}>{words}</li>)}</ul>
-              <p>{t("checkHelp")}</p>
+            <div className={NOTICE}>
+              <Icon name="warning" />
+              <div className="min-w-0 wrap-anywhere">
+                <h2 className="font-bold">{t("check")}</h2>
+                <ul className="list-disc pl-5">{warnings.map((words) => <li key={words}>{words}</li>)}</ul>
+                <p>{t("checkHelp")}</p>
+              </div>
             </div>
           )}
           <p>{t("issueHelp")}</p>
@@ -152,7 +158,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
             <input type="hidden" name="challanId" value={id} />
             <input type="hidden" name="seen" value={fingerprint(challan)} />
           </ActionForm>
-          <Link href={`/challans/${id}/edit`} className={`${SECONDARY} flex items-center justify-center`}>{t("change")}</Link>
+          <Link href={`/challans/${id}/edit`} className={`${SECONDARY} sm:justify-self-start`}><Icon name="change" />{t("change")}</Link>
           <details className={FOLD}>
             <summary>{t("deleteDraft")}</summary>
             <ActionForm action={dropDraft} submit={t("deleteYes")} look={DANGER}>
@@ -163,8 +169,8 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         </section>
       )}
       {issued && canChange && (
-        <section className="mt-8">
-          <details className={`${FOLD} pb-4`}>
+        <section className={`${CARD} mt-8 py-0`}>
+          <details className={`${FOLD} border-t-0 open:pb-4`}>
             <summary>{t("changeDate")}</summary>
             <ActionForm action={storeReturnDate} submit={t("saveDate")}>
               <input type="hidden" name="challanId" value={id} />
@@ -174,7 +180,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
               />
             </ActionForm>
           </details>
-          <details className={FOLD}>
+          <details className={`${FOLD} open:pb-4`}>
             <summary>{t("cancel")}</summary>
             <ActionForm action={cancel} submit={t("cancelYes")} look={DANGER}>
               <input type="hidden" name="challanId" value={id} />
@@ -186,7 +192,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
       )}
       {history.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-xl font-bold">{t("history")}</h2>
+          <h2 className={HEADING}>{t("history")}</h2>
           <ActivityList rows={history} />
         </section>
       )}

@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { CheckField, TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { FOLD } from "@/components/looks";
+import { CARD, FOLD, HEADING, TITLE } from "@/components/looks";
 import { showDay } from "@/i18n/time";
 import { today } from "@/lib/dates";
 import { OWNER_ONLY, requireMember } from "@/modules/auth/current";
@@ -17,13 +17,13 @@ export default async function LimitsPage() {
   const sent = ({ from, to }: Limit) => (to ? t("limits.between", { from: day(from), to: day(to) }) : t("limits.since", { from: day(from) }));
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("home.limits")}</h1>
+      <h1 className={TITLE}>{t("home.limits")}</h1>
       <p className="mt-2">{t("limits.help")} {t("receipts.askAccountant")}</p>
       {limits.map(({ goodsClass, rows, seen }) => {
         const now = rows.find((row) => row.from.getTime() <= Date.parse(`${today()}T00:00:00Z`)) ?? rows[0];
         return (
-          <section key={goodsClass} className="mt-8 rounded-md border border-ink-soft p-4">
-            <h2 className="text-lg font-bold">{t(`goods.${goodsClass}`)}</h2>
+          <section key={goodsClass} className={`${CARD} mt-4`}>
+            <h2 className={HEADING}>{t(`goods.${goodsClass}`)}</h2>
             <ul className="mt-2 grid gap-3">
               {rows.map((row) => (
                 <li key={row.id}>

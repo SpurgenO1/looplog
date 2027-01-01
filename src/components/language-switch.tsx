@@ -11,7 +11,7 @@ export function LanguageSwitch() {
   const t = useTranslations("language");
   return (
     <form action={setLanguage}>
-      <div role="group" aria-label={t("label")} className="flex gap-1">
+      <div role="group" aria-label={t("label")} className="flex gap-1 rounded-full bg-ink-soft/60 p-0.5">
         {LANGUAGES.map((language) => (
           <button
             key={language}
@@ -19,7 +19,7 @@ export function LanguageSwitch() {
             value={language}
             lang={language}
             aria-pressed={language === current}
-            className="min-h-11 rounded-md px-3 text-base text-ink aria-pressed:bg-ink aria-pressed:text-paper"
+            className="min-h-11 rounded-full px-3.5 text-base font-semibold text-paper aria-pressed:bg-paper aria-pressed:text-ink"
           >
             {NAMES[language]}
           </button>

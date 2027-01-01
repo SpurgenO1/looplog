@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { SelectField, TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, SECONDARY } from "@/components/looks";
 import { storeDraft } from "./actions";
 
 type Choice = { id: string; name: string };
@@ -38,8 +39,8 @@ export function ChallanForm({ jobWorkers, items, processes, sources, requestId, 
       {rows.map((row, i) => {
         const item = items.find((choice) => choice.id === row.itemId);
         return (
-          <fieldset key={row.key} className="grid gap-4 rounded-md border border-ink-soft p-4 pt-2">
-            <legend className="px-1 font-bold">{t("line", { n: i + 1 })}</legend>
+          <fieldset key={row.key} className={`${CARD} grid gap-4`}>
+            <legend className="rounded-lg bg-ink px-3 py-0.5 font-bold text-paper">{t("line", { n: i + 1 })}</legend>
             <SelectField label={t("item")} name="itemId" value={row.itemId} onChange={(event) => choose(row.key, event.target.value)}>
               <option value="">{t("chooseItem")}</option>
               {items.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
@@ -61,7 +62,7 @@ export function ChallanForm({ jobWorkers, items, processes, sources, requestId, 
           </fieldset>
         );
       })}
-      <button type="button" className={SECONDARY} onClick={add}>{t("addLine")}</button>
+      <button type="button" className={SECONDARY} onClick={add}><Icon name="add" />{t("addLine")}</button>
 
       <SelectField label={t("source")} name="source" defaultValue={draft?.source ?? "STORE"}>
         {sources.map((source) => <option key={source} value={source}>{t(source)}</option>)}

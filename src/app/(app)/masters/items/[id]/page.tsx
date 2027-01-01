@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
 import { NotUsedNow, ReadOnly } from "@/components/list";
-import { FOLD, SECONDARY } from "@/components/looks";
+import { CARD, FOLD, HEADING, SECONDARY, SHEET, TITLE } from "@/components/looks";
 import { nameIn } from "@/i18n/name";
 import { showTime } from "@/i18n/time";
 import { isId } from "@/lib/form";
@@ -26,18 +26,18 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
   const canChange = STAFF.some((role) => role === me.role);
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold leading-snug wrap-anywhere">{nameIn(language, item)} {!item.isActive && <NotUsedNow />}</h1>
-      {canChange ? (
+      <h1 className={`${TITLE} mb-5`}>{nameIn(language, item)} {!item.isActive && <NotUsedNow />}</h1>
+      <div className={CARD}>{canChange ? (
         <ActionForm action={storeItem} submit={t("list.save")}>
           <input type="hidden" name="itemId" value={item.id} />
           <ItemFields units={units} item={item} />
         </ActionForm>
       ) : (
         <ReadOnly><ItemFields units={units} item={item} /></ReadOnly>
-      )}
+      )}</div>
 
       <section className="mt-10">
-        <h2 className="text-xl font-bold">{t("conversions.title")}</h2>
+        <h2 className={HEADING}>{t("conversions.title")}</h2>
         <p className="mt-1 text-ink-soft">{t("conversions.help")}</p>
         {conversions.length === 0 && <p className="mt-4">{t("conversions.empty")}</p>}
         <ul className="mt-4 grid gap-3">
@@ -46,7 +46,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
             const [sent, back] = [nameIn(language, source), nameIn(language, received)];
             const says = (factor: string) => t("conversions.rule", { unit, received: back, factor, sourceUnit: source.unit, source: sent });
             return (
-              <li key={[source.id, received.id, unitId].join()} className="rounded-md border border-ink-soft px-4 pt-3 wrap-anywhere">
+              <li key={[source.id, received.id, unitId].join()} className={`${SHEET} px-4 pt-3`}>
                 <p className="pb-3 text-lg font-semibold">{says(current.factor)}</p>
                 {canChange && (
                   <details className={FOLD}>
@@ -82,7 +82,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
           })}
         </ul>
         {canChange && (
-          <details className={`${FOLD} mt-4`}>
+          <details className={`${FOLD} ${SHEET} mt-4 px-4`}>
             <summary>{t("conversions.add")}</summary>
             <div className="pb-4">
               <NewConversion

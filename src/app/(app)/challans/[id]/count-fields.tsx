@@ -9,7 +9,7 @@ import type { ChallanView } from "@/modules/challan/read";
 export async function CountFields({ challan, question }: { challan: ChallanView; question: string }) {
   const t = await getTranslations("arrival");
   const language = await getLocale();
-  const radio = "flex min-h-14 items-center gap-3 rounded-md border border-ink-soft px-4 py-2 text-lg font-semibold has-checked:bg-copy-yellow";
+  const radio = "flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-edge bg-paper px-4 py-2 text-lg font-semibold has-checked:border-carbon has-checked:bg-carbon-soft";
   return (
     <div className="group grid gap-4">
       <input type="hidden" name="challanId" value={challan.id} />
@@ -17,7 +17,7 @@ export async function CountFields({ challan, question }: { challan: ChallanView;
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-semibold">{question}</legend>
         {(["same", "different"] as const).map((choice) => (
-          <label key={choice} className={radio}><input type="radio" name="choice" value={choice} className="size-6 shrink-0 accent-ink" />{t(choice)}</label>
+          <label key={choice} className={radio}><input type="radio" name="choice" value={choice} className="size-6 shrink-0 accent-carbon" />{t(choice)}</label>
         ))}
       </fieldset>
       <div className="hidden gap-4 group-has-[input[value=different]:checked]:grid">

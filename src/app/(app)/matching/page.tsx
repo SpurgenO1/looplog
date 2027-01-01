@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { TITLE } from "@/components/looks";
+import { CardLink, Empty, FirstLetter } from "@/components/parts";
 import { showDay } from "@/i18n/time";
 import { requireMember, STAFF } from "@/modules/auth/current";
 import { listWaiting } from "@/modules/matching/work";
@@ -12,17 +13,17 @@ export default async function MatchingPage() {
   const t = await getTranslations("matching");
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("title")}</h1>
+      <h1 className={TITLE}>{t("title")}</h1>
       <p className="mt-2">{t("help")}</p>
-      {workers.length === 0 && <p className="mt-6 font-semibold">{t("empty")}</p>}
+      {workers.length === 0 && <Empty icon="check">{t("empty")}</Empty>}
       <ul className="mt-6 grid gap-3">
         {workers.map((worker) => (
           <li key={worker.id}>
-            <Link href={`/matching/${worker.id}`} className="block rounded-md border border-ink-soft p-4 wrap-anywhere">
-              <span className="block text-lg font-semibold underline underline-offset-4">{worker.name}</span>
-              <span className="block">{t("entries", { count: worker.entries })}</span>
-              <span className="block text-ink-soft">{t("since", { day: showDay(language, worker.since) })}</span>
-            </Link>
+            <CardLink href={`/matching/${worker.id}`} start={<FirstLetter name={worker.name} />}>
+              <span className="text-lg font-bold">{worker.name}</span>
+              <span>{t("entries", { count: worker.entries })}</span>
+              <span className="text-ink-soft">{t("since", { day: showDay(language, worker.since) })}</span>
+            </CardLink>
           </li>
         ))}
       </ul>

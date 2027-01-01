@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Problem } from "@/components/form";
-import { FOLD, PRIMARY, SECONDARY } from "@/components/looks";
+import { Done, Problem } from "@/components/form";
+import { Icon } from "@/components/icons";
+import { FOLD, HEADING, INSET, PRIMARY, SECONDARY } from "@/components/looks";
 import type { Kind } from "@/modules/excel/layout";
 import { addFile, type ImportState } from "./actions";
 
@@ -54,12 +55,12 @@ export function ImportForm({ kind }: { kind: Kind }) {
             id={id} type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby={`${id}-hint`} className="peer sr-only"
             onChange={(event) => setChosen(event.target.files?.[0]?.name ?? "")}
           />
-          <label htmlFor={id} className={`${SECONDARY} cursor-pointer border-dashed peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2`}>{t("excel.choose")}</label>
+          <label htmlFor={id} className={`${SECONDARY} cursor-pointer border-dashed peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2`}><Icon name="paper" />{t("excel.choose")}</label>
           {chosen && <p className="wrap-anywhere">{t("challans.photoChosen", { name: chosen })}</p>}
           <p id={`${id}-hint`} className="text-ink-soft">{t("excel.chooseHint")}</p>
         </div>
         <div className="grid gap-1">
-          <button disabled={busy} className={PRIMARY}>{t("excel.check")}</button>
+          <button disabled={busy} className={`${PRIMARY} sm:justify-self-start`}>{t("excel.check")}</button>
           <p className="text-ink-soft">{t("excel.checkHint")}</p>
         </div>
       </form>
@@ -72,7 +73,7 @@ export function ImportForm({ kind }: { kind: Kind }) {
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="seen" value={ready.seen} />
             <p>{t("excel.lookFirst")}</p>
-            <button disabled={busy} className={PRIMARY}>{t(`excel.add.${kind}`, { count: ready.all })}</button>
+            <button disabled={busy} className={`${PRIMARY} sm:justify-self-start`}>{t(`excel.add.${kind}`, { count: ready.all })}</button>
           </form>
         )}
       </div>
@@ -88,8 +89,8 @@ function Result({ kind, state }: { kind: Kind; state: NonNullable<ImportState> }
   if (added !== undefined) {
     return (
       <>
-        <p role="status" className="rounded-md bg-copy-yellow px-4 py-3">{t(`excel.added.${kind}`, { count: added })}</p>
-        <Link href={LISTS[kind]} className={`${SECONDARY} flex items-center justify-center`}>{t(`excel.see.${kind}`)}</Link>
+        <Done>{t(`excel.added.${kind}`, { count: added })}</Done>
+        <Link href={LISTS[kind]} className={`${SECONDARY} sm:justify-self-start`}>{t(`excel.see.${kind}`)}</Link>
       </>
     );
   }
@@ -111,9 +112,9 @@ function Result({ kind, state }: { kind: Kind; state: NonNullable<ImportState> }
           <ul>{already.shown.map((words) => <li key={words} className="py-1">{words}</li>)}{more(already)}</ul>
         </details>
       )}
-      {!wrong && ready && (ready.all === 0 ? <p role="status" className="rounded-md bg-copy-yellow px-4 py-3">{t("excel.nothingNew")}</p> : (
+      {!wrong && ready && (ready.all === 0 ? <p role="status" className={INSET}>{t("excel.nothingNew")}</p> : (
         <>
-          <h2 className="text-lg font-bold">{t(`excel.ready.${kind}`, { count: ready.all })}</h2>
+          <h2 className={HEADING}>{t(`excel.ready.${kind}`, { count: ready.all })}</h2>
           <ol className="divide-y divide-rule border-y border-rule">
             {ready.shown.map(({ title, lines }, i) => (
               <li key={i} className="py-2">

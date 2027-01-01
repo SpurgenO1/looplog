@@ -1,28 +1,93 @@
 @import "tailwindcss";
 
-/* Colours follow the paper challan book: white, yellow and pink copies. */
+/*
+ * Colours follow the paper challan book: white, yellow, pink and green copies,
+ * and the blue of carbon paper for everything that can be pressed.
+ * Yellow means "soon" or "look at this", pink means "wrong" or "too late", green means "agreed" or "saved".
+ */
 @theme {
   --color-paper: #ffffff;
-  --color-ink: #1d2b3a;
-  --color-ink-soft: #4a5a6a;
+  --color-desk: #eef2f6;
+  --color-ink: #15243a;
+  --color-ink-soft: #4b5b70;
+  --color-carbon: #1f4fa3;
+  --color-carbon-dark: #173c7d;
+  --color-carbon-soft: #e2ebfa;
   --color-copy-yellow: #ffe48a;
   --color-copy-pink: #ffc9d0;
-  --color-rule: #d5dbe1;
+  --color-copy-green: #c9ecd4;
+  --color-rule: #d8dfe7;
+  /* The border of a field or button, which must stand out from white. */
+  --color-edge: #74859a;
   /* System fonts only: nothing to download, and phones already have Tamil. */
   --font-sans: "Noto Sans", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+@layer base {
+  body {
+    background: var(--color-desk);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-carbon);
+    outline-offset: 2px;
+  }
+
+  header :focus-visible {
+    outline-color: var(--color-copy-yellow);
+  }
+
+  /* The same arrow on every phone. It is painted, because the browser refuses pictures inside a style. */
+  select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-carbon) 50%), linear-gradient(135deg, var(--color-carbon) 50%, transparent 50%);
+    background-position: right 1.3rem center, right 0.95rem center;
+    background-size: 0.36rem 0.36rem;
+    background-repeat: no-repeat;
+  }
+
+  /* Codes and GSTIN are saved in capital letters, so they look that way while typing. */
+  input[autocapitalize="characters"] {
+    text-transform: uppercase;
+  }
 }
 
-:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
-}
+/* For <details>: a line to press that opens more below it. The arrow turns when it is open. */
+@layer components {
+  .fold {
+    border-top: 1px solid var(--color-rule);
+  }
 
-/* Codes and GSTIN are saved in capital letters, so they look that way while typing. */
-input[autocapitalize="characters"] {
-  text-transform: uppercase;
+  .fold > summary {
+    display: flex;
+    min-height: 3rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--color-carbon);
+    font-weight: 600;
+    list-style: none;
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary::after {
+    content: "";
+    flex-shrink: 0;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin: 0 0.25rem 0.25rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .fold[open] > summary::after {
+    margin: 0.25rem 0.25rem 0;
+    transform: rotate(-135deg);
+  }
 }

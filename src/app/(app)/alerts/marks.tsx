@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { LINK_INSIDE, MARK, ROW } from "@/components/looks";
 import { nameIn } from "@/i18n/name";
 import { showDay } from "@/i18n/time";
 import { showQuantity } from "@/lib/decimal";
 import type { Holder, LastDay, OutLine } from "@/modules/dashboard";
-
-const MARK = "inline-block rounded-md px-2 py-0.5 font-semibold";
 
 /** What is wrong at one job worker, in words and in colour. */
 export function HolderMarks({ holder }: { holder: Holder }) {
@@ -17,7 +16,7 @@ export function HolderMarks({ holder }: { holder: Holder }) {
       {holder.passed > 0 && <span className={`${MARK} bg-copy-pink`}>{t("passed")}</span>}
       {holder.near > 0 && <span className={`${MARK} bg-copy-yellow`}>{t("near")}</span>}
       {holder.late > 0 && <span className={`${MARK} bg-copy-yellow`}>{t("late")}</span>}
-      {toMatch && <span className={`${MARK} border border-ink-soft`}>{t("toMatch")}</span>}
+      {toMatch && <span className={`${MARK} border border-edge`}>{t("toMatch")}</span>}
     </span>
   );
 }
@@ -43,20 +42,20 @@ export function OutRow({ line, canMatch }: { line: OutLine; canMatch: boolean })
   const t = useTranslations("out");
   const language = useLocale();
   return (
-    <li className="grid gap-1 py-3 wrap-anywhere">
-      <p className="text-lg font-semibold">{t("item", { quantity: showQuantity(line.pending), unit: line.unit, item: nameIn(language, line) })}</p>
-      <p>
-        <Link href={`/challans/${line.challanId}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{line.number}</Link>
-        <span className="ml-2 text-ink-soft">{t("sent", { day: showDay(language, line.date), age: line.age })}</span>
+    <li className={`${ROW} grid gap-1`}>
+      <p className="text-lg font-bold">{t("item", { quantity: showQuantity(line.pending), unit: line.unit, item: nameIn(language, line) })}</p>
+      <p className="flex flex-wrap items-center gap-x-3">
+        <Link href={`/challans/${line.challanId}`} className={LINK_INSIDE}>{line.number}</Link>
+        <span className="text-ink-soft">{t("sent", { day: showDay(language, line.date), age: line.age })}</span>
       </p>
       {line.expected && (
         <p>{line.lateDays ? <span className={`${MARK} bg-copy-yellow`}>{t("late", { day: showDay(language, line.expected), count: line.lateDays })}</span> : t("expected", { day: showDay(language, line.expected) })}</p>
       )}
       <p><LastDayWords line={line} /></p>
       {Number(line.toMatch) > 0 && (
-        <p>
+        <p className="flex flex-wrap items-center gap-x-3">
           {t("cameBack", { quantity: showQuantity(line.toMatch), unit: line.unit })}{" "}
-          {canMatch && <Link href={`/matching/${line.jobWorkerId}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{t("match")}</Link>}
+          {canMatch && <Link href={`/matching/${line.jobWorkerId}`} className={LINK_INSIDE}>{t("match")}</Link>}
         </p>
       )}
     </li>

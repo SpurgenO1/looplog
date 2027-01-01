@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ActivityList } from "@/components/activity-list";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { DANGER, FOLD, PRIMARY, SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, DANGER, FOLD, HEADING, INSET, LINK_INSIDE, MARK, PRIMARY, ROW, ROWS, SECONDARY, TITLE } from "@/components/looks";
 import { PhotoForm } from "@/components/photo-form";
 import { PhotoGrid } from "@/components/photo-grid";
 import { nameIn } from "@/i18n/name";
@@ -55,42 +56,42 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug wrap-anywhere">{theirs ? t("titleYou") : t("from", { name: entry.jobWorker })}</h1>
+      <h1 className={TITLE}>{theirs ? t("titleYou") : t("from", { name: entry.jobWorker })}</h1>
       {theirs && <p className="mt-2">{me.companyName}</p>}
-      {entry.cancelled && <p className="mt-2"><span className="rounded-md bg-copy-pink px-2 py-0.5 font-semibold">{challans("isCANCELLED")}</span></p>}
+      {entry.cancelled && <p className="mt-2"><span className={`${MARK} bg-copy-pink`}>{challans("isCANCELLED")}</span></p>}
       {!theirs && !entry.cancelled && (
-        <section className="mt-4 rounded-md border border-ink-soft p-4 wrap-anywhere">
-          <h2 className="font-bold">{t("added")}</h2>
+        <section className={`${CARD} mt-5`}>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><Icon name="check" />{t("added")}</h2>
           {arrived.length === 0 && <p>{t("nothing")}</p>}
           <ul>{arrived.map((line) => <li key={line.id}>{words(line)}</li>)}</ul>
           {stayed.length > 0 && (
             <>
-              <h2 className="mt-3 font-bold">{t("notAdded")}</h2>
+              <h2 className="mt-3 text-lg font-bold">{t("notAdded")}</h2>
               <ul>{stayed.map((line) => <li key={line.id}>{words(line)}</li>)}</ul>
             </>
           )}
           {standing.some(waits) && <p className="mt-3">{t("notMatched")}</p>}
           {canChange && standing.some(waits) && (
-            <Link href={`/matching/${entry.jobWorkerId}#e-${id}`} className={`${PRIMARY} mt-3 flex items-center justify-center`}>{matching("go")}</Link>
+            <Link href={`/matching/${entry.jobWorkerId}#e-${id}`} className={`${PRIMARY} mt-3`}><Icon name="matching" />{matching("go")}</Link>
           )}
         </section>
       )}
-      <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+      <dl className={`${CARD} mt-5 grid gap-3 sm:grid-cols-2`}>
         {facts.map(([label, value]) => <div key={label} className="wrap-anywhere"><dt className="text-ink-soft">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
       </dl>
 
-      {standing.length > 0 && <h2 className="mt-8 text-xl font-bold">{challans("items")}</h2>}
+      {standing.length > 0 && <h2 className={`${HEADING} mt-8`}>{challans("items")}</h2>}
       <ol className="mt-3 grid gap-3">
         {standing.map((line) => {
           const other = line.itemId !== line.source.id || line.unitId !== line.source.unitId;
           const [matches, unmatched] = [places?.matches.get(line.id) ?? [], places?.unmatched.get(line.id)];
           const quantity = (amount: string) => ({ quantity: showQuantity(amount), unit: line.source.unit });
           return (
-            <li key={line.id} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
+            <li key={line.id} className={CARD}>
               <h3 className="text-lg font-bold">{name(line)}</h3>
-              <dl className="mt-2 grid grid-cols-2 gap-2">
-                <div><dt className="text-ink-soft">{outcome(line)}</dt><dd className="text-lg font-semibold">{showQuantity(line.quantity)} {line.unit}</dd></div>
-                {other && <div><dt className="text-ink-soft">{t("usedUp", { item: name(line.source) })}</dt><dd className="text-lg font-semibold">{showQuantity(line.equivalent)} {line.source.unit}</dd></div>}
+              <dl className="mt-3 grid grid-cols-2 gap-2">
+                <div className={INSET}><dt className="text-ink-soft">{outcome(line)}</dt><dd className="text-xl font-bold">{showQuantity(line.quantity)} {line.unit}</dd></div>
+                {other && <div className={INSET}><dt className="text-ink-soft">{t("usedUp", { item: name(line.source) })}</dt><dd className="text-xl font-bold">{showQuantity(line.equivalent)} {line.source.unit}</dd></div>}
               </dl>
               {line.method === "STANDARD" && <p className="mt-2">{t("ruleWas", { unit: line.unit, factor: showQuantity(line.factor), sourceUnit: line.source.unit })}</p>}
               {line.method === "WEIGHED" && <p className="mt-2">{t("wasWeighed")}</p>}
@@ -103,11 +104,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               )}
               <p className="mt-2 text-ink-soft">{line.statedChallanNumber ? t("written", { number: line.statedChallanNumber }) : t("notWritten")}</p>
               {places && (
-                <div className="mt-3 rounded-md bg-rule/40 px-4 py-3">
+                <div className={`${INSET} mt-3`}>
                   {matches.length > 0 && <h4 className="font-semibold">{matching("matchedTo")}</h4>}
                   <ul>
                     {matches.map((match, i) => (
-                      <li key={i}><Link href={`/challans/${match.challanId}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{matching("row", { number: match.number, ...quantity(match.quantity) })}</Link></li>
+                      <li key={i}><Link href={`/challans/${match.challanId}`} className={LINK_INSIDE}>{matching("row", { number: match.number, ...quantity(match.quantity) })}</Link></li>
                     ))}
                   </ul>
                   {unmatched && <p>{unmatched.keptBecause === null ? matching("waits", quantity(unmatched.quantity)) : matching("keptLine", { ...quantity(unmatched.quantity), note: unmatched.keptBecause })}</p>}
@@ -150,10 +151,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       </ol>
       {old.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-xl font-bold">{t(entry.cancelled ? "takenBackAll" : "takenBack")}</h2>
-          <ul className="mt-3 divide-y divide-rule border-y border-rule">
+          <h2 className={HEADING}>{t(entry.cancelled ? "takenBackAll" : "takenBack")}</h2>
+          <ul className={`${ROWS} mt-3`}>
             {old.map((line) => (
-              <li key={line.id} className="py-3 wrap-anywhere">
+              <li key={line.id} className={ROW}>
                 <p className="line-through">{words(line)}</p>
                 {line.takenBack && <p className="text-ink-soft">{showTime(language, line.takenBack.at)}: {line.takenBack.reason}</p>}
               </li>
@@ -162,12 +163,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         </section>
       )}
 
-      <h2 className="mt-8 text-xl font-bold">{challans("photos")}</h2>
+      <h2 className={`${HEADING} mt-8`}>{challans("photos")}</h2>
       <PhotoGrid photos={entry.photos} />
       {canChange && !entry.cancelled && <div className="mt-4"><PhotoForm action={storePhoto} field="receiptId" id={id} hint={t("photoHint")} /></div>}
 
       {canChange && !entry.cancelled && (
-        <details className={`${FOLD} mt-8`}>
+        <details className={`${FOLD} ${CARD} mt-8 py-0 open:pb-4`}>
           <summary>{t("cancel")}</summary>
           <ActionForm action={cancel} submit={t("cancelYes")} look={DANGER}>
             <input type="hidden" name="receiptId" value={id} />
@@ -178,7 +179,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       )}
       {history.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-xl font-bold">{challans("history")}</h2>
+          <h2 className={HEADING}>{challans("history")}</h2>
           <ActivityList rows={history} />
         </section>
       )}

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { PRIMARY, SECONDARY } from "@/components/looks";
+import { PRIMARY, SECONDARY, TITLE } from "@/components/looks";
 import { nameIn } from "@/i18n/name";
 import { today } from "@/lib/dates";
 import { requireMember, STAFF } from "@/modules/auth/current";
@@ -19,12 +19,12 @@ export default async function NewChallanPage() {
   ].filter((step) => step !== false);
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold leading-snug">{t("challans.add")}</h1>
+      <h1 className={`${TITLE} mb-5`}>{t("challans.add")}</h1>
       {missing.length > 0 ? (
         <div className="grid gap-4">
           <p>{t("challans.listsFirst")}</p>
           {missing.map(([path, words], i) => (
-            <Link key={path} href={path!} className={`${i === 0 ? PRIMARY : SECONDARY} flex items-center justify-center`}>{words}</Link>
+            <Link key={path} href={path!} className={i === 0 ? PRIMARY : SECONDARY}>{words}</Link>
           ))}
         </div>
       ) : (

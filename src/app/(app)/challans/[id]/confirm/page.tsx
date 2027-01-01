@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/form";
+import { CARD, TITLE } from "@/components/looks";
 import { nameIn } from "@/i18n/name";
 import { showDay } from "@/i18n/time";
 import { showQuantity } from "@/lib/decimal";
@@ -23,14 +24,14 @@ export default async function ConfirmPage({ params }: { params: Promise<{ id: st
   const t = await getTranslations("arrival");
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("from", { company: challan.from.name })}</h1>
+      <h1 className={TITLE}>{t("from", { company: challan.from.name })}</h1>
       <p className="mt-1 text-ink-soft">{challan.number}, {showDay(language, challan.challanDate)}</p>
       <ul className="mt-4 grid gap-3">
         {lines.map((line) => (
-          <li key={line.id} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
+          <li key={line.id} className={CARD}>
             <span className="block text-lg font-bold">{nameIn(language, line)}</span>
             <span className="block">{nameIn(language, { name: line.process, nameTa: line.processTa })}</span>
-            <span className="block text-lg font-semibold">{t("sentLine", { sent: showQuantity(line.balance.sent), unit: line.unit })}</span>
+            <span className="mt-1 block text-xl font-bold text-carbon">{t("sentLine", { sent: showQuantity(line.balance.sent), unit: line.unit })}</span>
           </li>
         ))}
       </ul>

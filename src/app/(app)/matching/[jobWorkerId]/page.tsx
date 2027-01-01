@@ -4,7 +4,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { FOLD, SECONDARY } from "@/components/looks";
+import { Icon } from "@/components/icons";
+import { CARD, FOLD, HEADING, LINK, ROW, ROWS, SAVED, SECONDARY, TITLE } from "@/components/looks";
+import { Empty } from "@/components/parts";
 import { nameIn } from "@/i18n/name";
 import { showDay } from "@/i18n/time";
 import { showQuantity } from "@/lib/decimal";
@@ -41,8 +43,8 @@ export default async function MatchGoodsPage({ params, searchParams }: { params:
     const open = line.open.find((challan) => challan.id === one.openId);
     const quantity = showQuantity(one.quantity);
     return (
-      <li key={one.openId ?? "none"} className={`rounded-md px-4 py-3 ${open ? "bg-copy-yellow" : "bg-copy-pink"}`}>
-        <p className="text-lg font-semibold">{open ? t("row", { number: open.number, quantity, unit }) : t("fitsNone", { quantity, unit })}</p>
+      <li key={one.openId ?? "none"} className={`rounded-xl px-4 py-3 ${open ? "bg-carbon-soft" : "bg-copy-pink"}`}>
+        <p className="text-lg font-bold">{open ? t("row", { number: open.number, quantity, unit }) : t("fitsNone", { quantity, unit })}</p>
         {open && <p>{day(open.date)}, {name(open)}</p>}
         <ul className="mt-1 list-disc pl-5">
           {one.reasons.map((reason) => (
@@ -69,20 +71,21 @@ export default async function MatchGoodsPage({ params, searchParams }: { params:
 
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug wrap-anywhere">{t("from", { name: work.worker.name })}</h1>
-      <Link href="/matching" className="flex min-h-11 items-center underline underline-offset-4">{t("others")}</Link>
+      <h1 className={TITLE}>{t("from", { name: work.worker.name })}</h1>
+      <Link href="/matching" className={LINK}><Icon name="back" size="size-5" />{t("others")}</Link>
       {typeof saved === "string" && isId(saved) && (
-        <p role="status" className="mt-2 rounded-md bg-copy-yellow px-4 py-3">
-          {t("saved")} <Link href={`/receipts/${saved}`} className="underline underline-offset-4">{t("seeEntry")}</Link>
-        </p>
+        <div className={`${SAVED} mt-2`}>
+          <Icon name="check" />
+          <p role="status">{t("saved")} <Link href={`/receipts/${saved}`} className="font-semibold underline underline-offset-4">{t("seeEntry")}</Link></p>
+        </div>
       )}
-      {work.entries.length === 0 ? <p className="mt-6 font-semibold">{t("empty")}</p> : <p className="mt-2 text-ink-soft">{t("suggestedBy", { method: t(`methods.${work.method}`) })}</p>}
+      {work.entries.length === 0 ? <Empty icon="check">{t("empty")}</Empty> : <p className="mt-2 text-ink-soft">{t("suggestedBy", { method: t(`methods.${work.method}`) })}</p>}
 
       <ol className="mt-4 grid gap-6">
         {work.entries.slice(0, SHOWN).map((entry) => (
           // The key gives fresh forms when anything about this entry has changed.
-          <li key={entry.seen} id={`e-${entry.id}`} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
-            <h2 className="text-xl font-bold">{t("entry", { day: day(entry.receivedDate) })}</h2>
+          <li key={entry.seen} id={`e-${entry.id}`} className={CARD}>
+            <h2 className={HEADING}>{t("entry", { day: day(entry.receivedDate) })}</h2>
             {entry.workerDocNumber && <p className="text-ink-soft">{receipts("paperRow", { number: entry.workerDocNumber })}</p>}
             <ol className="mt-3 grid gap-5">
               {entry.lines.map((line, i) => (
@@ -134,11 +137,11 @@ export default async function MatchGoodsPage({ params, searchParams }: { params:
 
       {kept.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-xl font-bold">{t("keptTitle")}</h2>
-          <ul className="mt-3 divide-y divide-rule border-y border-rule">
+          <h2 className={HEADING}>{t("keptTitle")}</h2>
+          <ul className={`${ROWS} mt-3`}>
             {kept.map((row, i) => (
-              <li key={i} className="py-3 wrap-anywhere">
-                <Link href={`/receipts/${row.receiptId}`} className="flex min-h-11 items-center font-semibold underline underline-offset-4">{t("keptRow", { item: name(row), quantity: showQuantity(row.quantity), unit: row.unit })}</Link>
+              <li key={i} className={ROW}>
+                <Link href={`/receipts/${row.receiptId}`} className={LINK}>{t("keptRow", { item: name(row), quantity: showQuantity(row.quantity), unit: row.unit })}</Link>
                 <span className="block">{row.note}</span>
                 <span className="block text-ink-soft">{t("entry", { day: day(row.date) })}</span>
               </li>

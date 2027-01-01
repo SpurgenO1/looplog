@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { HEADING, TITLE } from "@/components/looks";
+import { CardLink, Chip } from "@/components/parts";
 import { READERS, requireMember, STAFF } from "@/modules/auth/current";
 
 const WORK = { matching: "/matching", import: "/import" } as const;
@@ -14,14 +15,14 @@ export default async function MenuPage() {
   const t = await getTranslations("home");
   const section = (title: string, pages: Partial<typeof WORK & typeof REPORTS & typeof LISTS & typeof SETTINGS & typeof MINE>) => (
     <section className="mt-6">
-      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+      <h2 className={`${HEADING} mb-3`}>{title}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {(Object.entries(pages) as [keyof typeof pages, string][]).map(([page, path]) => (
           <li key={page}>
-            <Link href={path} className="block h-full rounded-md border border-ink-soft p-4">
-              <span className="block text-lg font-semibold">{t(page)}</span>
+            <CardLink href={path} start={<Chip icon={page} />}>
+              <span className="text-lg leading-snug font-bold">{t(page)}</span>
               <span className="text-ink-soft">{t(`${page}Help`)}</span>
-            </Link>
+            </CardLink>
           </li>
         ))}
       </ul>
@@ -29,7 +30,7 @@ export default async function MenuPage() {
   );
   return (
     <>
-      <h1 className="text-2xl font-bold leading-snug">{t("menu")}</h1>
+      <h1 className={TITLE}>{t("menu")}</h1>
       {section(t("work"), STAFF.some((role) => role === me.role) ? { ...WORK, ...REPORTS } : REPORTS)}
       {section(t("lists"), LISTS)}
       {me.role === "OWNER" && section(t("settings"), SETTINGS)}

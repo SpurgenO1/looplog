@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-const CONTROL = "min-h-12 w-full rounded-md border border-ink-soft bg-paper px-3 text-lg disabled:border-rule disabled:bg-rule/40 disabled:opacity-100";
+const CONTROL = "min-h-12 w-full rounded-xl border border-edge bg-paper px-3 text-lg disabled:border-rule disabled:bg-desk disabled:opacity-100";
 
 type Shared = { label: string; name: string; hint?: string };
 
@@ -31,7 +31,7 @@ export function SelectField({ label, hint, children, ...select }: Shared & React
   const id = useId();
   return (
     <Labelled id={id} label={label} hint={hint}>
-      <select id={id} aria-describedby={hint && `${id}-hint`} className={CONTROL} {...select}>{children}</select>
+      <select id={id} aria-describedby={hint && `${id}-hint`} className={`${CONTROL} pr-10`} {...select}>{children}</select>
     </Labelled>
   );
 }
@@ -39,7 +39,7 @@ export function SelectField({ label, hint, children, ...select }: Shared & React
 export function CheckField({ label, ...input }: Shared & React.ComponentProps<"input">) {
   return (
     <label className="flex min-h-12 items-center gap-3 font-semibold">
-      <input type="checkbox" className="size-6 shrink-0 accent-ink" {...input} />
+      <input type="checkbox" className="size-6 shrink-0 accent-carbon" {...input} />
       {label}
     </label>
   );

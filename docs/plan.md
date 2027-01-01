@@ -311,7 +311,9 @@ at the start + sent + out before LOOPLOG − good − scrap returned − scrap k
 | 23 | My account: change password, log out | `/account` | All |
 | 22 | Activity log | `/settings/activity` | Owner |
 
-Layout is designed for a 360 px phone first: large buttons, number keypad for quantities, and the menu at the bottom, near the thumb. On a wide screen the menu is on top.
+Layout is designed for a 360 px phone first: large buttons, number keypad for quantities, and the menu at the bottom, near the thumb. On a wide screen the menu is at the side.
+
+Colours follow the paper challan book. Yellow means "soon" or "look at this", pink means "wrong" or "too late", green means "agreed" or "saved", and the blue of carbon paper is for what can be pressed. The words always say it too, so nobody has to see the colour. The looks are in `src/app/globals.css` and `src/components/looks.ts`; the shared parts of screens are in `src/components/parts.tsx`.
 
 ## 4. Folder structure
 
