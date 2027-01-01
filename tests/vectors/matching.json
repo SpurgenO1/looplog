@@ -1,0 +1,282 @@
+{
+  "about": "Made-up matching cases with the answers of each method. Shared by the tests here and a later study in Python. A result is [return, challan or null, quantity]. Quantities are in the unit of the goods that were sent.",
+  "points": {"numberExact": 5000, "numberPart": 3000, "quantityEquals": 3000, "quantityFits": 1500, "oldest": 2000},
+  "cases": [
+    {
+      "name": "partial returns",
+      "about": "One challan comes back in two parts. 30 of 100 stay open.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-10", "statedNumber": "JW/26-27/0001", "quantity": "40"},
+          {"id": "R2", "entryId": "E2", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "30"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "40"], ["R2", "O1", "30"]],
+        "RULE_SCORE": [["R1", "O1", "40"], ["R2", "O1", "30"]],
+        "MIN_COST_FLOW": [["R1", "O1", "40"], ["R2", "O1", "30"]]
+      }
+    },
+    {
+      "name": "one return for three challans",
+      "about": "250 come back with no number on the paper.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "100"},
+          {"id": "O3", "itemId": "rod", "challanNumber": "JW/26-27/0003", "lineNo": 1, "challanDate": "2026-04-09", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "250"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "100"], ["R1", "O2", "100"], ["R1", "O3", "50"]],
+        "RULE_SCORE": [["R1", "O1", "100"], ["R1", "O2", "100"], ["R1", "O3", "50"]],
+        "MIN_COST_FLOW": [["R1", "O1", "100"], ["R1", "O2", "100"], ["R1", "O3", "50"]]
+      }
+    },
+    {
+      "name": "more came back than was sent",
+      "about": "104 for a challan of 100, and nothing else is out. The extra 4 wait for a person.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "104"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "100"], ["R1", null, "4"]],
+        "RULE_SCORE": [["R1", "O1", "100"], ["R1", null, "4"]],
+        "MIN_COST_FLOW": [["R1", "O1", "100"], ["R1", null, "4"]]
+      }
+    },
+    {
+      "name": "more came back, and the paper names the challan",
+      "about": "The extra 4 are not pushed onto the next challan, except by FIFO.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "50"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0001", "quantity": "104"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "100"], ["R1", "O2", "4"]],
+        "RULE_SCORE": [["R1", "O1", "100"], ["R1", null, "4"]],
+        "MIN_COST_FLOW": [["R1", "O1", "100"], ["R1", null, "4"]]
+      }
+    },
+    {
+      "name": "pins and scrap together",
+      "about": "480 pins used up 96 kg of rod, and 4 kg came back as scrap. Together they are exactly the second challan.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "120"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "96"},
+          {"id": "R2", "entryId": "E1", "lineNo": 2, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "4"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "96"], ["R2", "O1", "4"]],
+        "RULE_SCORE": [["R1", "O2", "96"], ["R2", "O2", "4"]],
+        "MIN_COST_FLOW": [["R1", "O2", "96"], ["R2", "O2", "4"]]
+      }
+    },
+    {
+      "name": "scrap kept by the job worker",
+      "about": "100 kg sent: 96 good, 1 scrap returned, 3 scrap kept. Nothing stays open.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0001", "quantity": "96"},
+          {"id": "R2", "entryId": "E1", "lineNo": 2, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0001", "quantity": "1"},
+          {"id": "R3", "entryId": "E1", "lineNo": 3, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0001", "quantity": "3"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "96"], ["R2", "O1", "1"], ["R3", "O1", "3"]],
+        "RULE_SCORE": [["R1", "O1", "96"], ["R2", "O1", "1"], ["R3", "O1", "3"]],
+        "MIN_COST_FLOW": [["R1", "O1", "96"], ["R2", "O1", "1"], ["R3", "O1", "3"]]
+      }
+    },
+    {
+      "name": "no challan number",
+      "about": "The quantity is exactly the newer challan.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "60"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "60"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "60"]],
+        "RULE_SCORE": [["R1", "O2", "60"]],
+        "MIN_COST_FLOW": [["R1", "O2", "60"]]
+      }
+    },
+    {
+      "name": "only a part of the number",
+      "about": "They wrote 7 for JW/26-27/0007.",
+      "input": {
+        "open": [
+          {"id": "O6", "itemId": "rod", "challanNumber": "JW/26-27/0006", "lineNo": 1, "challanDate": "2026-04-01", "pending": "50"},
+          {"id": "O7", "itemId": "rod", "challanNumber": "JW/26-27/0007", "lineNo": 1, "challanDate": "2026-04-05", "pending": "50"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "7", "quantity": "50"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O6", "50"]],
+        "RULE_SCORE": [["R1", "O7", "50"]],
+        "MIN_COST_FLOW": [["R1", "O7", "50"]]
+      }
+    },
+    {
+      "name": "a number that is not ours",
+      "about": "Their own number tells nothing, so the quantity decides.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "60"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "PL/88", "quantity": "60"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "60"]],
+        "RULE_SCORE": [["R1", "O2", "60"]],
+        "MIN_COST_FLOW": [["R1", "O2", "60"]]
+      }
+    },
+    {
+      "name": "the number and the quantity disagree",
+      "about": "The number counts more.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "60"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0002", "quantity": "60"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "60"]],
+        "RULE_SCORE": [["R1", "O2", "60"]],
+        "MIN_COST_FLOW": [["R1", "O2", "60"]]
+      }
+    },
+    {
+      "name": "a wrong number, perhaps",
+      "about": "They wrote the second challan, but 100 is exactly the first. The number counts more, and the rest comes with a warning.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "60"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0002", "quantity": "100"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "100"]],
+        "RULE_SCORE": [["R1", "O2", "60"], ["R1", "O1", "40"]],
+        "MIN_COST_FLOW": [["R1", "O2", "60"], ["R1", "O1", "40"]]
+      }
+    },
+    {
+      "name": "the challan was made after the goods came back",
+      "about": "It cannot be that challan, so a person must look.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-05-10", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-05-05", "statedNumber": "JW/26-27/0001", "quantity": "40"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", null, "40"]],
+        "RULE_SCORE": [["R1", null, "40"]],
+        "MIN_COST_FLOW": [["R1", null, "40"]]
+      }
+    },
+    {
+      "name": "two items in one entry",
+      "about": "Rod never matches a challan of bar.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "bar", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "100"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "100"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "40"},
+          {"id": "R2", "entryId": "E1", "lineNo": 2, "itemId": "bar", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "60"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O2", "40"], ["R2", "O1", "60"]],
+        "RULE_SCORE": [["R1", "O2", "40"], ["R2", "O1", "60"]],
+        "MIN_COST_FLOW": [["R1", "O2", "40"], ["R2", "O1", "60"]]
+      }
+    },
+    {
+      "name": "two equal returns",
+      "about": "Nothing tells them apart, so the older return goes to the older challan.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-04-01", "pending": "50"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "50"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": null, "quantity": "50"},
+          {"id": "R2", "entryId": "E2", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-21", "statedNumber": null, "quantity": "50"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "50"], ["R2", "O2", "50"]],
+        "RULE_SCORE": [["R1", "O1", "50"], ["R2", "O2", "50"]],
+        "MIN_COST_FLOW": [["R1", "O1", "50"], ["R2", "O2", "50"]]
+      }
+    },
+    {
+      "name": "an early choice spoils a later one",
+      "about": "On 5 May only the first challan was out, so R1 must belong to it. The rule score gives that challan away to R2, whose quantity fits it exactly. FIFO misses the number on the paper of R3.",
+      "input": {
+        "open": [
+          {"id": "O1", "itemId": "rod", "challanNumber": "JW/26-27/0001", "lineNo": 1, "challanDate": "2026-05-01", "pending": "50"},
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-05-10", "pending": "80"},
+          {"id": "O3", "itemId": "rod", "challanNumber": "JW/26-27/0003", "lineNo": 1, "challanDate": "2026-05-12", "pending": "45"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-05-05", "statedNumber": null, "quantity": "30"},
+          {"id": "R2", "entryId": "E2", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-05-20", "statedNumber": null, "quantity": "50"},
+          {"id": "R3", "entryId": "E3", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-05-25", "statedNumber": "JW/26-27/0003", "quantity": "45"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O1", "30"], ["R2", "O1", "20"], ["R2", "O2", "30"], ["R3", "O2", "45"]],
+        "RULE_SCORE": [["R1", null, "30"], ["R2", "O1", "50"], ["R3", "O3", "45"]],
+        "MIN_COST_FLOW": [["R1", "O1", "30"], ["R2", "O1", "20"], ["R2", "O2", "30"], ["R3", "O3", "45"]]
+      }
+    }
+  ]
+}

@@ -54,8 +54,9 @@ Photos of challans and inward entries are saved in the `storage` folder, which i
 |---|---|
 | `npm run check` | Lint, types, unit tests and database tests |
 | `npm run build` then `npm run test:e2e` | Browser tests, phone and desktop size |
+| `npm run match:try` | Shows what the three matching methods suggest for made-up cases, and why. `npm run match:try -- 15` shows one case, and `npm run match:try -- 15 ta` gives the reasons in Tamil |
 
-Tests make their own temporary databases. They never touch your data. If the computer goes to sleep during the browser tests, some fail; run them again.
+Tests make their own temporary databases. They never touch your data. If the computer goes to sleep or runs on a low battery during the browser tests, some fail. Plug it in, then run `npx playwright test --last-failed`.
 
 ## Passwords
 

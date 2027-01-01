@@ -574,6 +574,29 @@
     "cancelYes": "Yes, cancel the entry",
     "photoHint": "The goods, or the paper that came with them. The place where it was taken is removed from the photo. A photo cannot be removed later."
   },
+  "matching": {
+    "methods": {
+      "FIFO": "Oldest challan first",
+      "RULE_SCORE": "Best score first",
+      "MIN_COST_FLOW": "Best for all returns together"
+    },
+    "reasons": {
+      "CHALLAN_NUMBER_EXACT": "They wrote this challan number: {stated}",
+      "CHALLAN_NUMBER_PART": "They wrote a part of this challan number: {stated}",
+      "CHALLAN_NUMBER_OTHER": "Careful: they wrote the number of another challan, {stated}",
+      "CHALLAN_NUMBER_UNKNOWN": "They wrote {stated}, but no open challan has this number",
+      "CHALLAN_NUMBER_MISSING": "They wrote no challan number",
+      "QUANTITY_EQUALS_PENDING": "{together} came back together, exactly what was still out",
+      "QUANTITY_FITS": "{together} came back together, and {pending} was still out",
+      "QUANTITY_MORE_THAN_PENDING": "{together} came back together, but only {pending} was still out",
+      "OLDEST_OPEN": "It is the oldest challan that still has goods out",
+      "AGE_PLACE": "By age it is challan {place} of {of}; 1 is the oldest",
+      "NOTHING_OPEN": "None of this item was out on that day",
+      "NOTHING_LEFT": "Nothing is left open on the challans of that time",
+      "NAMED_CHALLAN_FULL": "They wrote {stated}, and it has no more goods out",
+      "NAMED_CHALLAN_LATER": "They wrote {stated}, but it was made after these goods came back"
+    }
+  },
   "scan": {
     "title": "This challan is from {company}",
     "now": "You are now in {company}.",

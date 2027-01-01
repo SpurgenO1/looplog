@@ -237,7 +237,8 @@ looplog/
       deadline/  dashboard/  reminder/  excel/  research/  audit/
       matching/
         engine/             pure code: no database, no Next.js
-          types.ts          input, output and the Matcher interface
+          types.ts          input, output, points and the Matcher interface
+          prepare.ts        reads the input and writes the result, for all three
           score.ts          shared by rule-score and min-cost flow
           fifo.ts  rule-score.ts  min-cost-flow.ts
           index.ts          picks the method by name
@@ -245,7 +246,7 @@ looplog/
     lib/                    db (tenant wrapper), decimal, dates, i18n, storage
     components/             shared UI
   tests/
-    engine/                 fast, no database
+    unit/                   fast, no database; the matching engine too
     database/               real PostgreSQL
     e2e/                    phone-sized browser tests
     vectors/                matching cases as JSON, shared with the Python study
@@ -254,7 +255,9 @@ looplog/
 
 All database access goes through one wrapper in `lib/db`. It opens a transaction and sets the company, user and job worker from the session. A lint rule blocks direct use of the Prisma client elsewhere.
 
-## 5. Matching engine
+## 5. Matching engine (module 6)
+
+The engine is pure code in [src/modules/matching/engine](../src/modules/matching/engine/index.ts). It takes the open challan lines and the unmatched returns of one job worker, and gives suggestions with reasons. It knows no database and no screen. A person decides (module 7), and the database has the last word.
 
 ```ts
 interface Matcher {
@@ -263,13 +266,37 @@ interface Matcher {
 }
 ```
 
-- One run takes **all** unmatched returns of one job worker together. With a single return line and simple per-unit costs, min-cost flow gives the same answer as picking the best scores, so it can only add value on a batch.
-- Rule-score and min-cost flow share `score.ts`. Any difference then comes from the matching method, not the scoring.
-- All three methods work on equivalent quantities in the challan's unit, so 480 pieces are matched as 96 kg.
-- Quantities become whole thousandths (`BigInt`) inside the flow method. No floating point.
-- "Leave unmatched" is always an option, with a cost. Excess returns end up there.
-- Reasons are codes such as `CHALLAN_NUMBER_EXACT`, `OLDEST_OPEN`, `QUANTITY_EQUALS_PENDING`, shown in English or Tamil.
-- Every run stores its input, settings, engine version, timings and the suggestions of all three methods. Only the chosen method is shown.
+| Method | What it does | Its weak point |
+|---|---|---|
+| `FIFO`: oldest challan first | Returns in the order in which they came, each to the oldest challan with goods out | Ignores the number and the quantity on the paper |
+| `RULE_SCORE`: best score first | The best pair gets as much as possible, then the next best | An early choice can spoil a later one |
+| `MIN_COST_FLOW`: best for all returns together | The highest sum of score x quantity over all returns | It may split a return that fits one challan exactly, because each unit counts alone |
+
+The last two share the same points, so a difference between them comes from the method and not from the points.
+
+| Clue | Points |
+|---|---|
+| They wrote this challan number (`jw 26-27/7` is read as `JW/26-27/0007`) | 5000 |
+| They wrote a part of it, such as `7` | 3000 |
+| What came back together is exactly what is still out. Goods and scrap of one entry are added up | 3000 |
+| It is less than what is still out | 1500 |
+| Age: the oldest challan. Newer ones get less, in equal steps | 2000 |
+
+10000 points are a score of 1. These points are my first choice, not measured. They are settings (`MatchConfig`), so the study can test others.
+
+Rules for every method:
+
+- Rod is never matched to a challan of bar, and no return is matched to a challan that was made later.
+- Every quantity is accounted for. What does not fit is left for a person, with the reason.
+- If they wrote the number of one open challan, another one is suggested only when its quantity is exact, and with a warning. So 104 for a challan of 100 leaves 4 for a person. FIFO does not look at numbers.
+- All quantities are equivalent quantities in the challan's unit, so 480 pieces are matched as 96 kg. They are whole thousandths (`BigInt`). No floating point.
+- When two results are equally good, older returns go to older challans. The order in which the lines are given does not matter.
+- One run takes **all** unmatched returns of one job worker together. For a single return line, the flow gives the same answer as the rule score, so it can only add value on a batch.
+- Reasons are codes, such as `CHALLAN_NUMBER_EXACT`, shown in English or Tamil.
+
+For the log in module 7, `matchAll` runs all three on the same input and gives the engine version, the settings and the time of each. Only the chosen method is shown.
+
+[matching.json](../tests/vectors/matching.json) has made-up cases with the answers of all three methods, worked out by hand. The tests use them, and a later study in Python can use the same file. `npm run match:try` prints them.
 
 **Research export.** Off until the owner consents. IDs become random codes that change with every export, dates shift by a random number of days per company, and names, phones, notes, photos and challan numbers are left out. This is pseudonymised, not perfectly anonymous: unusual quantities could still identify a firm.
 
@@ -333,6 +360,8 @@ Each module ends with passing tests, sample data, run instructions, and a stop f
 | Conversion changed with a reason; old version kept; two people at once | - | Module 2 | Module 2 |
 
 Also: random sequences of dispatches, returns, matches and corrections must always keep the balance rule.
+
+The flow method is also compared with trying every possible matching, for 300 small random inputs.
 
 The database rules for all of Phase 1 are already in module 0, with their checks in `tests/database/sql/phase1.sql`. Later modules test the screens and server code on top of them.
 
