@@ -299,6 +299,75 @@ for (const language of ["en", "ta"] as const) {
   });
 }
 
+for (const language of ["en", "ta"] as const) {
+  test(`every matching screen (${language})`, async ({ page, browser }, info) => {
+    const project = info.project.name;
+    await startCompany(page);
+    const { page: accountant } = await join(browser, page, "Accountant", "Selvi");
+    const speak = (one: Page, to: string) => one.context().addCookies([{ name: "lang", value: to, url: "http://127.0.0.1:3100" }]);
+    const look = async (one: Page, name: string, path?: string) => {
+      if (path) await one.goto(path);
+      const closed = one.locator("details:not([open]) > summary"); // one fewer after each press
+      while (await closed.count()) await closed.first().click();
+      await check(one, language, name, project);
+    };
+    await speak(page, language);
+    await look(page, "matching-empty", "/matching");
+    await speak(page, "en");
+    await makeLists(page, "Murugan Works");
+    const challan = await draftChallan(page, "Murugan Works");
+    const number = await issueChallan(page);
+    await draftChallan(page, "Murugan Works", "60");
+    await issueChallan(page);
+
+    // 104 KG good and 2 KG scrap for the first challan, and 5 KG with a number that is not open.
+    await speak(page, language);
+    const line = (n: number) => page.locator("main fieldset").nth(n);
+    const enter = async (...lines: [string, string, string][]) => {
+      await page.goto("/receipts/new");
+      await page.locator("main a[href*='jobWorker=']").first().click();
+      for (const [n, [outcome, quantity, stated]] of lines.entries()) {
+        if (n > 0) await page.locator("main form button[type=button]").last().click();
+        await line(n).locator("select[name^=outcome]").selectOption(outcome);
+        await line(n).locator("input[name^=quantity]").fill(quantity);
+        await line(n).locator("input[name^=challan]").fill(stated);
+      }
+      await page.locator("main form button").last().click();
+      await expect(page).toHaveURL(/\/receipts\/[\w-]{36}$/);
+      return new URL(page.url()).pathname;
+    };
+    const entry = await enter(["GOOD", "104", number], ["SCRAP", "2", number]);
+    await enter(["GOOD", "5", "777"]);
+    await look(page, "home-to-match", "/");
+    await look(page, "matching", "/matching");
+    await page.locator("main li a").first().click();
+    await expect(page).toHaveURL(/\/matching\/[\w-]{36}$/);
+    await expect(page.locator("main form").first()).toBeVisible();
+    await look(page, "matching-goods");
+    const card = page.locator(`#e-${entry.split("/").pop()}`);
+    await card.locator("input[name^=pick]").first().fill("500");
+    await card.locator("details").first().locator("form > button").click();
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+    await check(page, language, "matching-error", project);
+    await card.locator("form > button").first().click(); // approve
+    await expect(page).toHaveURL(/saved=/);
+    await expect(card.locator("input[name^=pick]").first()).toBeHidden(); // the page is new, with its parts closed
+    await check(page, language, "matching-saved", project);
+    for (const left of [1, 0]) { // the extra 4 KG, and the 2 KG of scrap
+      await card.locator("details").last().locator("summary").click();
+      await card.locator("details[open] input[name=note]").fill("100 + 4");
+      await card.locator("details[open] form > button").click();
+      await expect(card.locator("input[name=note]")).toHaveCount(left);
+    }
+    await look(page, "matching-kept");
+    await look(page, "receipt-matched-history", entry);
+    await look(page, "challan-returns-history", challan);
+    await speak(accountant, language);
+    await look(accountant, "accountant-matched-history", entry);
+    await look(page, "activity-lists-matching", "/settings/activity");
+  });
+}
+
 test("the invite link is sent in both languages, to the right number", async ({ page }) => {
   await startCompany(page);
   const { phone, link } = await invite(page, "Job worker", "Murugan");

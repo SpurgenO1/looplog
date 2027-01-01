@@ -1,5 +1,5 @@
 // Reads the input, and writes the result. All three methods share this.
-import type { MatchInput, MatchResult, Method, OpenLine, Reason, ReturnLine, Suggestion } from "./types";
+import type { FullLine, MatchInput, MatchResult, Method, OpenLine, Reason, ReturnLine, Suggestion } from "./types";
 
 /** "96.5" is 96500n. Whole thousandths, so nothing is ever rounded. */
 export function toThousandths(text: string): bigint {
@@ -16,7 +16,7 @@ export const toText = (thousandths: bigint): string => {
 export type Open = OpenLine & { order: number; pendingNow: bigint };
 export type Return = ReturnLine & { order: number; amount: bigint };
 /** Goods of one item. Different items never meet, so each is solved alone. */
-export type Group = { opens: Open[]; returns: Return[] };
+export type Group = { opens: Open[]; returns: Return[]; full: FullLine[] };
 export type Part = { from: Return; to: Open; amount: bigint };
 
 const numbers = new Intl.Collator("en", { numeric: true }); // JW/9 comes before JW/10
@@ -34,10 +34,10 @@ function check(lines: { id: string }[], days: string[], amounts: bigint[]) {
 }
 
 /** Oldest first, so the order in which the lines were given never matters. */
-export function prepare({ open, returns }: MatchInput): Group[] {
+export function prepare({ open, returns, full = [] }: MatchInput): Group[] {
   const groups = new Map<string, Group>();
   const group = (itemId: string) => {
-    const found = groups.get(itemId) ?? { opens: [], returns: [] };
+    const found = groups.get(itemId) ?? { opens: [], returns: [], full: full.filter((line) => line.itemId === itemId) };
     groups.set(itemId, found);
     return found;
   };
@@ -50,13 +50,13 @@ export function prepare({ open, returns }: MatchInput): Group[] {
     rows.push({ ...line, order: rows.length, amount: toThousandths(line.quantity) });
   }
   const all = [...groups.values()];
-  check(open, open.map((line) => line.challanDate), all.flatMap((one) => one.opens.map((line) => line.pendingNow)));
+  check(open, [...open, ...full].map((line) => line.challanDate), all.flatMap((one) => one.opens.map((line) => line.pendingNow)));
   check(returns, returns.map((line) => line.receivedDate), all.flatMap((one) => one.returns.map((line) => line.amount)));
   return all;
 }
 
 /** Goods cannot come back from a challan that was made later. */
-export const wasOut = (to: Open, from: Return) => to.challanDate <= from.receivedDate;
+export const wasOut = (to: { challanDate: string }, from: { receivedDate: string }) => to.challanDate <= from.receivedDate;
 
 type Words = { points: number | null; reasons: Reason[] };
 /** Puts the parts of each item together, and adds what is left over, so that every quantity is accounted for. */

@@ -14,6 +14,7 @@ export const ACTIONS = [
   "challan.confirm", "challan.differ", "challan.record", "challan.recordDiffer", "challan.settle",
   "photo.add", "photo.remove",
   "receipt.create", "receipt.correct", "receipt.cancel", "receipt.photo",
+  "receipt.match", "receipt.unmatch", "receipt.keep", "receipt.reopen",
   "sample.create",
 ] as const;
 export type Action = (typeof ACTIONS)[number];

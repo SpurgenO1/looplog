@@ -65,6 +65,12 @@ test("the app's database role cannot bypass row security", async () => {
   expect(await lib.databaseIsSafe()).toBe(true);
 });
 
+test("every view shows only what the person asking may see", async () => {
+  const admin = await db.connect("DATABASE_ADMIN_URL");
+  const views = await admin.query("SELECT relname, 'security_invoker=true' = ANY (reloptions) AS safe FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('v', 'm') ORDER BY 1");
+  expect(views.rows).toEqual([{ relname: "challan_arrival", safe: true }, { relname: "open_return", safe: true }]);
+});
+
 test("every table is protected, apart from two that hold no company data", async () => {
   const admin = await db.connect("DATABASE_ADMIN_URL");
   const open = await admin.query(

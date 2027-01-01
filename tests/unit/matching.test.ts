@@ -1,7 +1,7 @@
 // The matching engine: the shared cases, and rules that must hold for any input.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { DEFAULT_CONFIG, match, matchAll, METHODS, type MatchInput, type MatchResult, type Method } from "@/modules/matching/engine";
+import { DEFAULT_CONFIG, match, matchAll, METHODS, usefulFull, type MatchInput, type MatchResult, type Method } from "@/modules/matching/engine";
 import { prepare, toText, toThousandths } from "@/modules/matching/engine/prepare";
 import { readNumber, scorePairs } from "@/modules/matching/engine/score";
 import en from "../../messages/en.json";
@@ -129,6 +129,36 @@ describe("reasons", () => {
     ["an early choice spoils a later one", "RULE_SCORE", "NOTHING_LEFT"],
   ] as const)("left over in \"%s\" with %s: %s", (name, method, code) => {
     expect(reasons(method, named(name)).filter((row) => row[0] === null)).toEqual([[null, null, [code]]]);
+  });
+
+  test("a challan that is full already: nothing is matched to it, but its number still counts", () => {
+    const input = named("the challan on the paper is full");
+    expect(reasons("RULE_SCORE", input)).toEqual([[null, null, ["NAMED_CHALLAN_FULL"]]]);
+    expect(reasons("RULE_SCORE", named("the challan on the paper is full, and the quantity fits another"))[0]![2]).toEqual(["CHALLAN_NUMBER_OTHER", "QUANTITY_EQUALS_PENDING", "OLDEST_OPEN"]);
+    const other = (more: Partial<MatchInput>, stated: string | null = "JW/26-27/0001") => reasons("MIN_COST_FLOW", { ...input, returns: input.returns.map((line) => ({ ...line, statedNumber: stated })), ...more });
+    expect(other({ open: [] })).toEqual([[null, null, ["NAMED_CHALLAN_FULL"]]]);
+    expect(other({ open: [] }, null)).toEqual([[null, null, ["NOTHING_LEFT"]]]); // some was out on that day, so "nothing was out" would be wrong
+    expect(other({ open: [], full: [] }, null)).toEqual([[null, null, ["NOTHING_OPEN"]]]);
+    expect(other({ full: [{ ...input.full![0]!, challanDate: "2026-05-01" }] })).toEqual([[null, null, ["NAMED_CHALLAN_LATER"]]]);
+    expect(other({ full: [{ ...input.full![0]!, itemId: "bar" }] })[0]![0]).toBe("O2"); // the number of other goods says nothing
+    // Last year's challan 2 is full, and this year's is open: "2" means the open one.
+    expect(other({ full: [{ ...input.full![0]!, challanNumber: "JW/25-26/0002" }] }, "2")[0]).toEqual(["O2", "0.6500", ["CHALLAN_NUMBER_PART", "QUANTITY_FITS", "OLDEST_OPEN"]]);
+    for (const method of METHODS) expect(() => match(method, { ...input, full: [{ ...input.full![0]!, challanDate: "1 April" }] })).toThrow("YYYY-MM-DD");
+  });
+
+  test("of many full challans, only those that matter are kept", () => {
+    const full = ["JW/26-27/0003", "JW/26-27/0001", "JW/26-27/0002"].map((challanNumber, i) => ({ itemId: "rod", challanNumber, challanDate: `2026-04-0${i + 1}` }));
+    const [line] = named("the challan on the paper is full").returns;
+    expect(usefulFull([...full, { ...full[0]!, itemId: "bar" }], [line!])).toEqual([full[0], full[1]]); // the oldest, and the one on the paper
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const input = random(seed, { opens: 8, returns: 6 });
+      const [open, closed] = [input.open.slice(0, 4), input.open.slice(4)];
+      for (const method of METHODS) {
+        const all = match(method, { ...input, open, full: closed });
+        expect(match(method, { ...input, open, full: usefulFull(closed, input.returns) }), `seed ${seed}`).toEqual(all);
+        checkSound({ ...input, open }, all);
+      }
+    }
   });
 
   test("nothing of that item was ever sent", () => {

@@ -3,9 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { PRIMARY, SECONDARY } from "@/components/looks";
 import { EVERYONE, READERS, requireMember, STAFF } from "@/modules/auth/current";
 import { countDifferences } from "@/modules/challan/read";
+import { countWaiting } from "@/modules/matching/work";
 import { MyGoods } from "./my-goods";
 
 const WORK = { challans: "/challans", receipts: "/receipts" } as const;
+const MATCHING = { matching: "/matching" } as const;
 const LISTS = { items: "/masters/items", jobWorkers: "/masters/job-workers", units: "/masters/units", processes: "/masters/processes" } as const;
 const SETTINGS = { people: "/settings/people", company: "/settings/company", activity: "/settings/activity" } as const;
 
@@ -16,7 +18,8 @@ export default async function HomePage() {
   const role = await getTranslations("roles");
   const challans = await getTranslations("challans");
   const receipts = await getTranslations("receipts");
-  const section = (title: string, pages: Partial<typeof WORK & typeof LISTS & typeof SETTINGS>) => (
+  const matching = await getTranslations("matching");
+  const section = (title: string, pages: Partial<typeof WORK & typeof MATCHING & typeof LISTS & typeof SETTINGS>) => (
     <section className="mt-6">
       <h2 className="mb-3 text-lg font-bold">{title}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -38,20 +41,23 @@ export default async function HomePage() {
     </>
   );
   if (me.role === "JOB_WORKER") return <>{hello}<MyGoods me={me} /></>;
-  const differences = await countDifferences(me);
+  const staff = STAFF.some((name) => name === me.role);
+  const [differences, toMatch] = await Promise.all([countDifferences(me), staff ? countWaiting(me) : 0]);
+  const notice = "mt-4 block rounded-md px-4 py-3 font-semibold underline underline-offset-4";
   return (
     <>
       {hello}
       {differences > 0 && (
-        <Link href="/challans?status=DIFFERS" className="mt-4 block rounded-md bg-copy-pink px-4 py-3 font-semibold underline underline-offset-4">{t("differences", { count: differences })}</Link>
+        <Link href="/challans?status=DIFFERS" className={`${notice} bg-copy-pink`}>{t("differences", { count: differences })}</Link>
       )}
-      {STAFF.some((name) => name === me.role) && (
+      {toMatch > 0 && <Link href="/matching" className={`${notice} bg-copy-yellow`}>{matching("entries", { count: toMatch })}</Link>}
+      {staff && (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <Link href="/challans/new" className={`${PRIMARY} flex items-center justify-center`}>{challans("add")}</Link>
           <Link href="/receipts/new" className={`${SECONDARY} flex items-center justify-center`}>{receipts("add")}</Link>
         </div>
       )}
-      {section(t("work"), WORK)}
+      {section(t("work"), staff ? { ...WORK, ...MATCHING } : WORK)}
       {READERS.some((name) => name === me.role) && section(t("lists"), LISTS)}
       {me.role === "OWNER" && section(t("settings"), SETTINGS)}
       <p className="mt-6 text-ink-soft">{t("soon")}</p>

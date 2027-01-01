@@ -6,8 +6,9 @@ import { text } from "@/lib/form";
 import { isGstin, isStateCode } from "@/lib/gstin";
 import { log } from "@/modules/audit";
 import { hashPassword } from "@/modules/auth/password";
-import { giveAccess, openSession, type SignedIn } from "@/modules/auth/session";
+import { giveAccess, openSession, type Acting, type SignedIn } from "@/modules/auth/session";
 import { addCommonUnits, type CommonUnit } from "@/modules/masters/units";
+import type { Method } from "@/modules/matching/engine";
 
 export type CompanyDetails = { name: string; address: string; stateCode: string; gstin: string | null };
 export type CompanyProblem = "companyNameMissing" | "addressMissing" | "stateMissing" | "gstinWrong" | "gstinState";
@@ -82,5 +83,18 @@ export async function updateCompany(me: SignedIn, details: CompanyDetails): Prom
     if ((Object.keys(details) as (keyof CompanyDetails)[]).every((key) => details[key] === before[key])) return;
     await tx.company.updateMany({ where: { id: me.companyId }, data: details });
     await log(tx, me, { action: "company.update", entityType: "company", entityId: me.companyId, before, after: { ...details } });
+  });
+}
+
+/** How challans are suggested for returned goods. Only the suggestion changes: a person still decides. */
+export const readMethod = async (me: Acting): Promise<Method> =>
+  (await inCompany(me.actor, (tx) => tx.company.findUniqueOrThrow({ where: { id: me.companyId }, select: { suggestionMethod: true } }))).suggestionMethod;
+
+export async function changeMethod(me: Acting, suggestionMethod: Method): Promise<void> {
+  await inCompany(me.actor, async (tx) => {
+    const before = await tx.company.findUniqueOrThrow({ where: { id: me.companyId }, select: { suggestionMethod: true } });
+    if (before.suggestionMethod === suggestionMethod) return;
+    await tx.company.updateMany({ where: { id: me.companyId }, data: { suggestionMethod } });
+    await log(tx, me, { action: "company.update", entityType: "company", entityId: me.companyId, before, after: { suggestionMethod } });
   });
 }

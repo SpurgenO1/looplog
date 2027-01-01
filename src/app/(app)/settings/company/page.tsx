@@ -1,18 +1,34 @@
 import { getTranslations } from "next-intl/server";
 import { CompanyFields } from "@/components/company-fields";
+import { SelectField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
+import { SECONDARY } from "@/components/looks";
 import { OWNER_ONLY, requireMember } from "@/modules/auth/current";
-import { readCompanyDetails } from "@/modules/company";
-import { saveCompany } from "./actions";
+import { readCompanyDetails, readMethod } from "@/modules/company";
+import { METHODS } from "@/modules/matching/engine";
+import { saveCompany, saveMethod } from "./actions";
 
 export default async function CompanyPage() {
   const me = await requireMember(OWNER_ONLY);
-  const company = await readCompanyDetails(me);
+  const [company, method] = await Promise.all([readCompanyDetails(me), readMethod(me)]);
   const t = await getTranslations("company");
+  const matching = await getTranslations("matching");
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold leading-snug">{t("title")}</h1>
       <ActionForm action={saveCompany} submit={t("save")}><CompanyFields company={company} /></ActionForm>
+      <section className="mt-10">
+        <h2 className="text-xl font-bold">{matching("setting")}</h2>
+        <p className="mt-2">{matching("settingHelp")}</p>
+        <dl className="my-4 grid gap-3">
+          {METHODS.map((name) => <div key={name}><dt className="font-semibold">{matching(`methods.${name}`)}</dt><dd className="text-ink-soft">{matching(`methodHelp.${name}`)}</dd></div>)}
+        </dl>
+        <ActionForm action={saveMethod} submit={matching("settingSave")} look={SECONDARY}>
+          <SelectField label={matching("settingLabel")} name="method" defaultValue={method}>
+            {METHODS.map((name) => <option key={name} value={name}>{matching(`methods.${name}`)}</option>)}
+          </SelectField>
+        </ActionForm>
+      </section>
     </>
   );
 }

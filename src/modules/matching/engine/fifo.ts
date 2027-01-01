@@ -5,7 +5,7 @@ import type { Matcher } from "./types";
 
 export const fifo: Matcher = {
   method: "FIFO",
-  match: (input) => finish("FIFO", prepare(input), ({ opens, returns }) => {
+  match: (input) => finish("FIFO", prepare(input), ({ opens, returns, full }) => {
     const room = opens.map((to) => to.pendingNow);
     const parts: Part[] = [];
     for (const from of returns) {
@@ -21,7 +21,7 @@ export const fifo: Matcher = {
     return {
       parts,
       explain: () => ({ points: null, reasons: [{ code: "OLDEST_OPEN" }] }),
-      whyLeft: (from) => [{ code: opens.some((to) => wasOut(to, from)) ? "NOTHING_LEFT" : "NOTHING_OPEN" }],
+      whyLeft: (from) => [{ code: [...opens, ...full].some((to) => wasOut(to, from)) ? "NOTHING_LEFT" : "NOTHING_OPEN" }],
     };
   }),
 };

@@ -42,17 +42,34 @@ export async function receive(tx: Tx, me: Acting, line: { id: string; outcome: O
 /** Someone else took the line back in the meantime. */
 export class NothingToTakeBack extends Error {}
 
-/** Takes back a line of an inward entry: first its matches to challans, then its movement. */
-export async function takeBack(tx: Tx, me: Acting, receiptLineId: string, reason: string): Promise<void> {
-  const by = { companyId: me.companyId, receiptLineId, reason, createdBy: me.membershipId };
-  const standing = { receiptLineId, reversesId: null, reversedBy: { is: null } };
-  const posted = await tx.stockMovement.findFirst({ where: standing, select: { id: true, kind: true } });
-  if (!posted) throw new NothingToTakeBack();
-  for (const match of await tx.matchAllocation.findMany({ where: standing, orderBy: { challanLineId: "asc" } })) {
+/** Two people who match or take back goods of the same job worker wait for each other here. New entries and challans do not wait. */
+export async function lockJobWorker(tx: Tx, id: string): Promise<void> {
+  await tx.$queryRaw`SELECT 1 AS locked FROM job_worker WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
+}
+
+/** Links goods of a return line to a challan line, in the unit of the goods that were sent. No goods move. */
+export async function allocate(tx: Tx, me: Acting, match: { matchDecisionId: string; receiptLineId: string; challanLineId: string; quantity: string }): Promise<void> {
+  await tx.matchAllocation.create({ data: { ...match, companyId: me.companyId, createdBy: me.membershipId }, select: { id: true } });
+}
+
+/** Takes back every match of a return line that still counts. Always in the same order, so that two people seldom block each other. */
+export async function takeBackMatches(tx: Tx, me: Acting, receiptLineId: string, reason: string): Promise<{ challanLineId: string; quantity: string }[]> {
+  const matches = await tx.matchAllocation.findMany({ where: { receiptLineId, reversesId: null, reversedBy: { is: null } }, orderBy: { challanLineId: "asc" } });
+  for (const { id, matchDecisionId, challanLineId, quantity } of matches) {
     await tx.matchAllocation.create({
-      data: { ...by, matchDecisionId: match.matchDecisionId, challanLineId: match.challanLineId, quantity: match.quantity.negated(), reversesId: match.id },
+      data: { companyId: me.companyId, matchDecisionId, receiptLineId, challanLineId, quantity: quantity.negated(), reversesId: id, reason, createdBy: me.membershipId },
       select: { id: true },
     });
   }
-  await tx.stockMovement.create({ data: { ...by, kind: posted.kind, reversesId: posted.id }, select: { id: true } });
+  return matches.map(({ challanLineId, quantity }) => ({ challanLineId, quantity: quantity.toFixed() }));
+}
+
+/** Takes back a line of an inward entry: first its matches to challans, then its movement. */
+export async function takeBack(tx: Tx, me: Acting, receiptLineId: string, reason: string): Promise<void> {
+  const posted = await tx.stockMovement.findFirst({ where: { receiptLineId, reversesId: null, reversedBy: { is: null } }, select: { id: true, kind: true } });
+  if (!posted) throw new NothingToTakeBack();
+  await takeBackMatches(tx, me, receiptLineId, reason);
+  await tx.stockMovement.create({
+    data: { companyId: me.companyId, receiptLineId, reason, createdBy: me.membershipId, kind: posted.kind, reversesId: posted.id }, select: { id: true },
+  });
 }

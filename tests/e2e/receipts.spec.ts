@@ -107,7 +107,7 @@ test("more than was sent can be saved, and the form says so first", async ({ pag
   await part(page, 1).getByLabel("Our challan number, as they wrote it").fill("jw 77");
   await save(page);
   await expect(page.getByText("Challan number as they wrote it: jw 77")).toBeVisible();
-  await expect(page.getByText("These goods are not matched to a challan yet")).toBeVisible();
+  await expect(page.getByText("Some of these goods are not matched to a challan yet")).toBeVisible();
 });
 
 test("a wrong line is corrected, then the entry is cancelled; everything stays to be seen", async ({ page, browser }) => {

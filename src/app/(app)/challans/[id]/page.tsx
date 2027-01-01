@@ -16,6 +16,7 @@ import { isId } from "@/lib/form";
 import { readLog } from "@/modules/audit";
 import { EVERYONE, requireMember, STAFF } from "@/modules/auth/current";
 import { findChallan, fingerprint, type Line } from "@/modules/challan/read";
+import { returnsOfChallan } from "@/modules/matching/work";
 import { cancel, correct, dropDraft, dropPhoto, issue, storePhoto, storeReturnDate } from "../actions";
 import { ArrivalBox } from "./arrival-box";
 
@@ -24,13 +25,16 @@ const PARTS = ["good", "scrap", "rejected", "processLoss", "short"] as const;
 export default async function ChallanPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireMember(EVERYONE);
   const { id } = await params;
-  const { challan, history } = await inCompany(me.actor, async (tx) => ({
+  const { challan, history, returns } = await inCompany(me.actor, async (tx) => ({
     challan: isId(id) ? await findChallan(tx, { id }) : null,
     history: isId(id) && me.role !== "JOB_WORKER" ? (await readLog(tx, 1, id)).rows : [],
+    returns: isId(id) && me.role !== "JOB_WORKER" ? await returnsOfChallan(tx, id) : null,
   }));
   if (!challan) notFound();
   const language = await getLocale();
   const t = await getTranslations("challans");
+  const matching = await getTranslations("matching");
+  const receipts = await getTranslations("receipts");
   const { status, from, to } = challan;
   const canChange = STAFF.some((role) => role === me.role);
   const [draft, issued] = [status === "DRAFT", status === "ISSUED"];
@@ -74,6 +78,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
         {challan.lines.map((line) => {
           const { balance } = line;
           const corrected = balance && balance.sent !== line.quantity;
+          const back = returns?.get(line.id) ?? [];
           return (
             <li key={line.id} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
               <h3 className="text-lg font-bold">{name(line)}</h3>
@@ -87,6 +92,20 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
               </dl>
               {corrected && <p className="mt-2">{t("onPaper", { quantity: showQuantity(line.quantity), unit: line.unit })}</p>}
               {line.taxableValue && <p className="mt-2 text-ink-soft">{t("taxable", { value: formatQuantity(line.taxableValue, 2) })}</p>}
+              {back.length > 0 && (
+                <details className={`${FOLD} mt-3`}>
+                  <summary>{matching("cameBack")}</summary>
+                  <ul>
+                    {back.map((row, i) => (
+                      <li key={i}>
+                        <Link href={`/receipts/${row.receiptId}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                          {matching("returnRow", { day: day(row.date), quantity: showQuantity(row.quantity), unit: line.unit, outcome: receipts(row.kept ? "KEPT_SCRAP" : row.outcome) })}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {issued && canChange && balance && (
                 <details className={`${FOLD} mt-3`}>
                   <summary>{t("correct")}</summary>

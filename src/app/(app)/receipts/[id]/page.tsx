@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ActivityList } from "@/components/activity-list";
 import { TextField } from "@/components/fields";
 import { ActionForm } from "@/components/form";
-import { DANGER, FOLD } from "@/components/looks";
+import { DANGER, FOLD, PRIMARY, SECONDARY } from "@/components/looks";
 import { PhotoForm } from "@/components/photo-form";
 import { PhotoGrid } from "@/components/photo-grid";
 import { nameIn } from "@/i18n/name";
@@ -13,9 +14,11 @@ import { formatQuantity, showQuantity } from "@/lib/decimal";
 import { isId } from "@/lib/form";
 import { readLog } from "@/modules/audit";
 import { EVERYONE, requireMember, STAFF } from "@/modules/auth/current";
+import { matchesOfEntry } from "@/modules/matching/work";
 import { entryChoices } from "@/modules/receipt/choices";
 import { isMissing } from "@/modules/receipt/count";
 import { findEntry, type EntryLine } from "@/modules/receipt/read";
+import { reopen, undo } from "../../matching/actions";
 import { cancel, storePhoto } from "../actions";
 import { CorrectLine } from "../entry-form";
 import { itemChoices } from "../items";
@@ -24,14 +27,16 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const me = await requireMember(EVERYONE);
   const { id } = await params;
   const theirs = me.role === "JOB_WORKER";
-  const { entry, history } = await inCompany(me.actor, async (tx) => ({
+  const { entry, history, places } = await inCompany(me.actor, async (tx) => ({
     entry: isId(id) ? await findEntry(tx, id) : null,
     history: isId(id) && !theirs ? (await readLog(tx, 1, id)).rows : [],
+    places: isId(id) && !theirs ? await matchesOfEntry(tx, id) : null,
   }));
   if (!entry) notFound();
   const language = await getLocale();
   const t = await getTranslations("receipts");
   const challans = await getTranslations("challans");
+  const matching = await getTranslations("matching");
   const canChange = STAFF.some((role) => role === me.role);
   const standing = entry.lines.filter((line) => line.standing);
   const old = entry.lines.filter((line) => !line.standing);
@@ -41,6 +46,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const name = (row: { name: string; nameTa: string | null }) => nameIn(language, row);
   const outcome = (line: EntryLine) => t(line.kept ? "KEPT_SCRAP" : line.outcome);
   const words = (line: EntryLine) => t("row", { item: name(line), quantity: showQuantity(line.quantity), unit: line.unit, outcome: outcome(line) });
+  const waits = (line: EntryLine) => places?.unmatched.get(line.id)?.keptBecause === null;
   const [arrived, stayed] = [standing.filter((line) => !line.kept && !isMissing(line.outcome)), standing.filter((line) => line.kept || isMissing(line.outcome))];
   const facts: [string, React.ReactNode][] = [[t("date"), showDay(language, entry.receivedDate)]];
   if (entry.workerDocNumber) facts.push([t("paperNumber"), entry.workerDocNumber]);
@@ -63,7 +69,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               <ul>{stayed.map((line) => <li key={line.id}>{words(line)}</li>)}</ul>
             </>
           )}
-          {standing.some((line) => line.matched !== line.equivalent) && <p className="mt-3 text-ink-soft">{t("notMatched")}</p>}
+          {standing.some(waits) && <p className="mt-3">{t("notMatched")}</p>}
+          {canChange && standing.some(waits) && (
+            <Link href={`/matching/${entry.jobWorkerId}#e-${id}`} className={`${PRIMARY} mt-3 flex items-center justify-center`}>{matching("go")}</Link>
+          )}
         </section>
       )}
       <dl className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -74,6 +83,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <ol className="mt-3 grid gap-3">
         {standing.map((line) => {
           const other = line.itemId !== line.source.id || line.unitId !== line.source.unitId;
+          const [matches, unmatched] = [places?.matches.get(line.id) ?? [], places?.unmatched.get(line.id)];
+          const quantity = (amount: string) => ({ quantity: showQuantity(amount), unit: line.source.unit });
           return (
             <li key={line.id} className="rounded-md border border-ink-soft p-4 wrap-anywhere">
               <h3 className="text-lg font-bold">{name(line)}</h3>
@@ -91,6 +102,36 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
                 </div>
               )}
               <p className="mt-2 text-ink-soft">{line.statedChallanNumber ? t("written", { number: line.statedChallanNumber }) : t("notWritten")}</p>
+              {places && (
+                <div className="mt-3 rounded-md bg-rule/40 px-4 py-3">
+                  {matches.length > 0 && <h4 className="font-semibold">{matching("matchedTo")}</h4>}
+                  <ul>
+                    {matches.map((match, i) => (
+                      <li key={i}><Link href={`/challans/${match.challanId}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{matching("row", { number: match.number, ...quantity(match.quantity) })}</Link></li>
+                    ))}
+                  </ul>
+                  {unmatched && <p>{unmatched.keptBecause === null ? matching("waits", quantity(unmatched.quantity)) : matching("keptLine", { ...quantity(unmatched.quantity), note: unmatched.keptBecause })}</p>}
+                </div>
+              )}
+              {canChange && matches.length > 0 && (
+                <details className={`${FOLD} mt-3`}>
+                  <summary>{matching("undo")}</summary>
+                  <ActionForm action={undo} submit={matching("undoYes")} look={SECONDARY}>
+                    <input type="hidden" name="returnId" value={line.id} />
+                    <p>{matching("undoHelp")}</p>
+                    <TextField label={challans("reason")} name="reason" maxLength={300} autoComplete="off" />
+                  </ActionForm>
+                </details>
+              )}
+              {canChange && unmatched && unmatched.keptBecause !== null && (
+                <details className={`${FOLD} mt-3`}>
+                  <summary>{matching("again")}</summary>
+                  <ActionForm action={reopen} submit={matching("againYes")} look={SECONDARY}>
+                    <input type="hidden" name="returnId" value={line.id} />
+                    <TextField label={challans("reason")} name="reason" maxLength={300} autoComplete="off" />
+                  </ActionForm>
+                </details>
+              )}
               {choices && items && (
                 <details className={`${FOLD} mt-3`}>
                   <summary>{t("correct")}</summary>

@@ -25,8 +25,11 @@ export type ReturnLine = {
   quantity: string;
 };
 
-/** Everything that is open between the company and one job worker. */
-export type MatchInput = { open: OpenLine[]; returns: ReturnLine[] };
+/** A challan line that went out, and has no more goods out. Nothing is matched to it, but the job worker may still write its number. */
+export type FullLine = { itemId: string; challanNumber: string; /** YYYY-MM-DD */ challanDate: string };
+
+/** Everything that is open between the company and one job worker. "full" needs only what "usefulFull" keeps. */
+export type MatchInput = { open: OpenLine[]; returns: ReturnLine[]; full?: FullLine[] };
 
 /** How much each clue counts, in points. 10000 points are a score of 1. */
 export type MatchConfig = {
@@ -46,9 +49,9 @@ export const DEFAULT_CONFIG: MatchConfig = { numberExact: 5000, numberPart: 3000
 /** Why a challan is suggested, or why goods are left over. The screens put these codes into words. */
 export type Reason =
   | { code: "CHALLAN_NUMBER_EXACT" | "CHALLAN_NUMBER_PART"; stated: string }
-  /** They wrote the number of another open challan. Suggested only because the quantity is exact. */
+  /** They wrote the number of another challan of ours. Suggested only because the quantity is exact. */
   | { code: "CHALLAN_NUMBER_OTHER"; stated: string }
-  /** No open challan of this item has the number that they wrote. */
+  /** No challan of this item has the number that they wrote. */
   | { code: "CHALLAN_NUMBER_UNKNOWN"; stated: string }
   | { code: "CHALLAN_NUMBER_MISSING" }
   /** "together" is all that came back in the same entry for the same item and number. */

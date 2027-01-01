@@ -19,9 +19,10 @@ if (only > vectors.cases.length) throw new Error(`There are ${vectors.cases.leng
 console.log("Made-up cases, not real goods. R1, R2 … are lines that came back.");
 vectors.cases.forEach(({ name, about, input }, i) => {
   if (only && only !== i + 1) return;
-  const { open, returns } = input as MatchInput;
+  const { open, returns, full } = input as MatchInput;
   console.log(`\n${"=".repeat(78)}\n${i + 1}. ${name}\n   ${about}\n`);
   for (const line of open) console.log(`   out   ${line.challanNumber}  ${day(line.challanDate)}  ${line.pending} ${line.itemId}`);
+  for (const line of full ?? []) console.log(`   full  ${line.challanNumber}  ${day(line.challanDate)}  0 ${line.itemId}`);
   for (const line of returns) console.log(`   back  ${line.id}  ${day(line.receivedDate)}  ${line.quantity} ${line.itemId}  ${line.statedNumber ? `"${line.statedNumber}"` : "(no number)"}`);
   const words = (one: Suggestion) => {
     const to = open.find((line) => line.id === one.openId);

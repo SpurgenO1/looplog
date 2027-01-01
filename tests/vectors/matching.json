@@ -277,6 +277,46 @@
         "RULE_SCORE": [["R1", null, "30"], ["R2", "O1", "50"], ["R3", "O3", "45"]],
         "MIN_COST_FLOW": [["R1", "O1", "30"], ["R2", "O1", "20"], ["R2", "O2", "30"], ["R3", "O3", "45"]]
       }
+    },
+    {
+      "name": "the challan on the paper is full",
+      "about": "The first challan got all its goods back before, and 4 more come with its number. They are not pushed onto the next challan, except by FIFO.",
+      "input": {
+        "open": [
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "60"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0001", "quantity": "4"}
+        ],
+        "full": [
+          {"itemId": "rod", "challanNumber": "JW/26-27/0001", "challanDate": "2026-04-01"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O2", "4"]],
+        "RULE_SCORE": [["R1", null, "4"]],
+        "MIN_COST_FLOW": [["R1", null, "4"]]
+      }
+    },
+    {
+      "name": "the challan on the paper is full, and the quantity fits another",
+      "about": "60 is exactly what is out on the second challan, so it is suggested with a warning.",
+      "input": {
+        "open": [
+          {"id": "O2", "itemId": "rod", "challanNumber": "JW/26-27/0002", "lineNo": 1, "challanDate": "2026-04-05", "pending": "60"}
+        ],
+        "returns": [
+          {"id": "R1", "entryId": "E1", "lineNo": 1, "itemId": "rod", "receivedDate": "2026-04-20", "statedNumber": "JW/26-27/0001", "quantity": "60"}
+        ],
+        "full": [
+          {"itemId": "rod", "challanNumber": "JW/26-27/0001", "challanDate": "2026-04-01"}
+        ]
+      },
+      "expected": {
+        "FIFO": [["R1", "O2", "60"]],
+        "RULE_SCORE": [["R1", "O2", "60"]],
+        "MIN_COST_FLOW": [["R1", "O2", "60"]]
+      }
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 "What went out, who has it, and what has not come back."
 
-Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [how to run](run.md).
+Related files: [schema.prisma](../prisma/schema.prisma) (34 tables), [database rules](../prisma/migrations/20261231000200_phase1_guards/migration.sql), [login rules](../prisma/migrations/20261231000300_module1_login/migration.sql), [list rules](../prisma/migrations/20270101000100_module2_lists/migration.sql), [challan rules](../prisma/migrations/20270101000200_module3_challans/migration.sql), [confirmation rules](../prisma/migrations/20270101000300_module4_confirmation/migration.sql), [inward rules](../prisma/migrations/20270101000500_module5_inward/migration.sql), [matching rules](../prisma/migrations/20270101000600_module7_matching/migration.sql), [how to run](run.md).
 
 ## 1. How the data rules are enforced
 
@@ -158,27 +158,56 @@ A job worker who is not signed in has no password, so the login page tells them 
 | Short goods and process loss never enter our store | The line decides the kind of movement, in the database |
 | Another item or unit uses the newest rule, or a quantity weighed this time | The form shows how much of the sent item is used up. The database works it out by itself. If the rule changed while the form was open, the person must look again |
 | More than the job worker has can be saved | The form says so first. The real quantity goes into stock, and the extra waits for a person |
-| The challan number is kept as the job worker wrote it | It may be missing or wrong. Matching (modules 6 and 7) uses it as a hint only |
+| The challan number is kept as the job worker wrote it | It may be missing or wrong. Matching uses it as a hint only |
 | A wrong line is corrected, with a reason | Its matches and its movement are reversed, then the right line is added. 0 means that it did not come. Both lines stay visible |
 | A wrong entry is cancelled, with a reason | Every line is taken back. Nothing is deleted |
 | Two people correct the same line | Only one is saved. The other is told to try again |
 | Only a signed-in owner or store person can move stock | Database trigger, for every kind of movement |
 | A job worker reads their own entries only | Row security. They do not see our staff's names or the reasons for corrections |
 
-An entry is not matched to challans yet. Until modules 6 and 7, a challan still shows the returned goods as out. The job worker's home page and the inward form already count them as returned.
+Until a person matches an entry, the challan still shows its goods as out. The job worker's home page and the inward form already count them as returned.
+
+### Matching returns to challans (module 7)
+
+| Rule | How it is kept |
+|---|---|
+| The app suggests, a person decides | Opening the screen saves nothing. Only an owner or store person who is signed in can save a match, a decision or a run. The database checks it |
+| Nobody approves something they did not see | The page sends a fingerprint of the entry, its open challans and the suggestions. If anything changed, nothing is saved and the person looks again |
+| Pressing twice saves one decision | Each form carries a request number |
+| Two people at the same moment | They wait for each other, one job worker at a time. Matches of different goods are both saved. For the same goods, the second person looks again |
+| What a person chose is saved whole | Decision and matches are one transaction. The database refuses a later addition to a decision, and a decision that does not fit its matches |
+| Not more than is out, and not more than came back | Checked before saving, and again by the two CHECKs on the balances |
+| The extra goes nowhere by itself | It stays on the list until a person matches it, or keeps it without a challan and writes why |
+| "Kept" holds for one quantity only | The database writes down how much was kept. If that changes, for example because a match is taken back, a person is asked again |
+| A match is never deleted | It is taken back with a reason. The challan shows the goods as out again. Correcting or cancelling an entry takes its matches back first |
+| A challan dated after the goods came back | It is never suggested. A person can still choose it, with a warning, because dates can be wrong |
+| A job worker sees nothing of this | Row security on runs, suggestions, decisions and matches. The accountant can read the matches |
+
+A new company starts with the rule-based score, because FIFO ignores the challan number on the paper. The owner can change the method in the company settings. That changes only the suggestion, and the change is logged.
+
+What the log for the study holds:
+
+| Table | One row for |
+|---|---|
+| `match_run` | Each time a person saved: the method on the screen, the engine version, the points, the microseconds of each method, and everything that was open at that moment |
+| `match_suggestion` | Each suggestion of **all three** methods, for the lines that were decided. For other open lines it can be worked out again from the run |
+| `match_decision` | The person's choice for each line: `ACCEPTED` (exactly as shown), `CHANGED`, `MANUAL` (nothing was suggested), `LEFT_UNMATCHED` or `EXCESS_KEPT` |
+| `match_allocation` | Each quantity that was matched, or taken back |
+
+The export without names is part of module 9.
 
 ## 2. Permissions
 
 | Action | Owner | Store | Job worker | Accountant |
 |---|---|---|---|---|
-| Company, people, deadline rules, research consent | Yes | - | - | - |
+| Company, people, deadline rules, matching method, research consent | Yes | - | - | - |
 | Items, units, processes, job workers | Yes | Yes | - | Read |
 | Challans and inward entries | Yes | Yes | Own, read | Read |
 | Confirm quantity received (login), send a new count | - | - | Own | - |
 | Record a signed challan (photo) | Yes | Yes | - | - |
 | Close a dispute, with a note | Yes | Yes | - | - |
 | Change a standard conversion, with a reason | Yes | Yes | - | Read |
-| Approve matches, add corrections | Yes | Yes | - | Read |
+| Approve matches, take them back, add corrections | Yes | Yes | - | Read |
 | Dashboard, alerts | Yes | Yes | Own pending only | Read |
 | WhatsApp reminder | Yes | Yes | - | - |
 | Excel import | Yes | Yes | - | - |
@@ -203,7 +232,7 @@ An entry is not matched to challans yet. Until modules 6 and 7, a challan still 
 | 12 | New inward entry: who brought the goods, then item, unit, conversion or weight, live equivalent | `/receipts/new` | Owner, store |
 | 13 | Inward detail, correction, cancelling, photos | `/receipts/[id]` | All (own for job worker) |
 | 14 | Matching: job workers with unmatched returns | `/matching` | Owner, store |
-| 15 | Matching: suggestions, reasons, approve or change | `/matching/[jobWorkerId]` | Owner, store |
+| 15 | Matching: suggestions, reasons, approve, choose, or keep without a challan | `/matching/[jobWorkerId]` | Owner, store |
 | 16 | Alerts, with WhatsApp button | `/alerts` | Owner, store, accountant |
 | 17 | Items with standard conversions, units, processes | `/masters/items`, `/masters/units`, `/masters/processes` | Owner, store; accountant can read |
 | 18 | Job workers | `/masters/job-workers` | Owner, store; accountant can read |
@@ -242,7 +271,8 @@ looplog/
           score.ts          shared by rule-score and min-cost flow
           fifo.ts  rule-score.ts  min-cost-flow.ts
           index.ts          picks the method by name
-        service.ts          loads data, runs engine, logs, saves approval
+        work.ts             what waits, with the suggestions; only reads
+        decide.ts           saves what a person decided, with the log for the study
     lib/                    db (tenant wrapper), decimal, dates, i18n, storage
     components/             shared UI
   tests/
@@ -257,7 +287,7 @@ All database access goes through one wrapper in `lib/db`. It opens a transaction
 
 ## 5. Matching engine (module 6)
 
-The engine is pure code in [src/modules/matching/engine](../src/modules/matching/engine/index.ts). It takes the open challan lines and the unmatched returns of one job worker, and gives suggestions with reasons. It knows no database and no screen. A person decides (module 7), and the database has the last word.
+The engine is pure code in [src/modules/matching/engine](../src/modules/matching/engine/index.ts). It takes the open challan lines and the unmatched returns of one job worker, and gives suggestions with reasons. It knows no database and no screen. A person decides, and the database has the last word.
 
 ```ts
 interface Matcher {
@@ -288,13 +318,13 @@ Rules for every method:
 
 - Rod is never matched to a challan of bar, and no return is matched to a challan that was made later.
 - Every quantity is accounted for. What does not fit is left for a person, with the reason.
-- If they wrote the number of one open challan, another one is suggested only when its quantity is exact, and with a warning. So 104 for a challan of 100 leaves 4 for a person. FIFO does not look at numbers.
+- If they wrote the number of one open challan, another one is suggested only when its quantity is exact, and with a warning. So 104 for a challan of 100 leaves 4 for a person. This also holds later, when that challan is full: the engine gets the numbers of full challans too (added in module 7). FIFO does not look at numbers.
 - All quantities are equivalent quantities in the challan's unit, so 480 pieces are matched as 96 kg. They are whole thousandths (`BigInt`). No floating point.
 - When two results are equally good, older returns go to older challans. The order in which the lines are given does not matter.
 - One run takes **all** unmatched returns of one job worker together. For a single return line, the flow gives the same answer as the rule score, so it can only add value on a batch.
 - Reasons are codes, such as `CHALLAN_NUMBER_EXACT`, shown in English or Tamil.
 
-For the log in module 7, `matchAll` runs all three on the same input and gives the engine version, the settings and the time of each. Only the chosen method is shown.
+For the log, `matchAll` runs all three on the same input and gives the engine version, the settings and the time of each. Only the chosen method is shown.
 
 [matching.json](../tests/vectors/matching.json) has made-up cases with the answers of all three methods, worked out by hand. The tests use them, and a later study in Python can use the same file. `npm run match:try` prints them.
 

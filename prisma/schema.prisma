@@ -123,7 +123,7 @@ model Company {
   address           String
   stateCode         String?     @map("state_code") @db.VarChar(2)
   gstin             String?     @db.VarChar(15)
-  suggestionMethod  MatchMethod @default(FIFO) @map("suggestion_method")
+  suggestionMethod  MatchMethod @default(RULE_SCORE) @map("suggestion_method")
   // Research export stays off until the owner turns it on.
   researchConsentAt DateTime?   @map("research_consent_at") @db.Timestamptz(3)
   researchConsentBy String?     @map("research_consent_by") @db.Uuid
@@ -785,7 +785,8 @@ model MatchDecision {
   matchRunId      String?      @map("match_run_id") @db.Uuid
   receiptLineId   String       @map("receipt_line_id") @db.Uuid
   type            DecisionType
-  note            String?
+  note            String? // why goods stay without a challan
+  keptQuantity    Decimal?     @map("kept_quantity") @db.Decimal(18, 3) // only for EXCESS_KEPT; filled in by the database
   clientRequestId String       @map("client_request_id") @db.Uuid
   decidedBy       String       @map("decided_by") @db.Uuid
   decidedAt       DateTime     @default(now()) @map("decided_at") @db.Timestamptz(3)
@@ -796,6 +797,7 @@ model MatchDecision {
 
   @@unique([companyId, id])
   @@unique([companyId, clientRequestId, receiptLineId])
+  @@index([companyId, receiptLineId])
   @@map("match_decision")
 }
 

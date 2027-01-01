@@ -5,6 +5,7 @@ import { ruleScore } from "./rule-score";
 import { DEFAULT_CONFIG, METHODS, type MatchConfig, type Matcher, type MatchInput, type MatchResult, type Method } from "./types";
 
 export * from "./types";
+export { usefulFull } from "./score";
 
 /** Saved with every run. Raise it whenever the same input could give another result. */
 export const ENGINE_VERSION = "1";

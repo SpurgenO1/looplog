@@ -9,7 +9,7 @@ import { id as readId, isId, text } from "@/lib/form";
 import type { FormState } from "@/lib/form-state";
 import { log } from "@/modules/audit";
 import type { Acting } from "@/modules/auth/session";
-import { NothingToTakeBack, receive, takeBack } from "@/modules/ledger";
+import { lockJobWorker, NothingToTakeBack, receive, takeBack } from "@/modules/ledger";
 import { currentRules } from "./choices";
 import { findRule, isMissing, OUTCOMES, workOut, type Outcome } from "./count";
 
@@ -176,6 +176,9 @@ const isNone = (quantity: string) => /^0+(\.0+)?$/.test(quantity);
 export async function correctLine(me: Acting, lineId: string, input: LineInput, reason: string): Promise<Result> {
   try {
     return await inCompany(me.actor, async (tx): Promise<Result> => {
+      const at = await tx.receiptLine.findUnique({ where: { id: lineId }, select: { receipt: { select: { jobWorkerId: true } } } });
+      if (!at) return no("notFound");
+      await lockJobWorker(tx, at.receipt.jobWorkerId); // nobody matches this line while it is taken back
       const old = await tx.receiptLine.findUnique({
         where: { id: lineId },
         include: {
@@ -209,6 +212,9 @@ export async function correctLine(me: Acting, lineId: string, input: LineInput, 
 export async function cancelEntry(me: Acting, id: string, reason: string): Promise<Result> {
   try {
     return await inCompany(me.actor, async (tx): Promise<Result> => {
+      const at = await tx.receipt.findUnique({ where: { id }, select: { jobWorkerId: true } });
+      if (!at) return no("notFound");
+      await lockJobWorker(tx, at.jobWorkerId);
       const entry = await tx.receipt.findUnique({
         where: { id }, select: { jobWorker: { select: { name: true } }, lines: { where: { balance: { equivalent: { gt: 0 } } }, orderBy: [{ receivedItemId: "asc" }, { outcome: "asc" }], select: { id: true } } },
       });

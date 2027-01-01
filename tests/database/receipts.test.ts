@@ -6,45 +6,17 @@ import type { SignedIn } from "@/modules/auth/session";
 import { addEntryPhoto, readPhoto } from "@/modules/challan/photos";
 import { myGoods, readChallan } from "@/modules/challan/read";
 import { saveConversion } from "@/modules/masters/conversions";
+import { saveMatches } from "@/modules/matching/decide";
+import { readWork } from "@/modules/matching/work";
 import { currentRules, entryChoices, listReturners } from "@/modules/receipt/choices";
-import type { Outcome } from "@/modules/receipt/count";
-import { cancelEntry, correctLine, saveEntry, type EntryInput, type LineInput } from "@/modules/receipt/enter";
+import { cancelEntry, correctLine, saveEntry, type LineInput } from "@/modules/receipt/enter";
 import { listEntries, readEntry } from "@/modules/receipt/read";
-import { admin, join, lib, testNothingSecretIsStored, worker } from "./login-setup";
-import { balance, changeItem, day, file, history, picture, workshop } from "./workshop";
+import { admin, join, lib, testNothingSecretIsStored } from "./login-setup";
+import { balance, changeItem, day, file, history, picture, returns } from "./workshop";
 
 const OK = { ok: true };
 const no = (error: string, line?: number) => ({ ok: false, error, ...(line && { line }) });
 
-/** 100 KG of rod is with the job worker, who is signed in as "me". */
-async function returns() {
-  const shop = await workshop();
-  const { me } = await join(shop.owner, worker("Turners"));
-  const jobWorkerId = me.actor.jobWorkerId!;
-  const { owner, rod, pin, units } = shop;
-  const scrap = await shop.item("Rod scrap", "KG");
-  const sent = (quantity = "100", itemId = rod) => shop.issued(shop.input("1", { jobWorkerId, lines: [{ itemId, processId: shop.plating, quantity, taxableValue: null }] }));
-  const line = (outcome: Outcome, quantity: string, more: Partial<LineInput> = {}): LineInput => ({
-    n: 0, sourceItemId: rod, outcome, back: null, quantity, weighed: "", rule: "", statedChallanNumber: null, kept: false, agreedValue: null, note: null, ...more,
-  });
-  const asScrap = { back: { itemId: scrap, unitId: units.KG! } };
-  const asPins = { back: { itemId: pin, unitId: units.PCS! } };
-  const entry = (lines: LineInput[], more: Partial<EntryInput> = {}): EntryInput => ({
-    jobWorkerId, receivedDate: day("2026-05-01"), workerDocNumber: null, notes: null, lines: lines.map((one, i) => ({ ...one, n: i + 1 })), ...more,
-  });
-  const save = (lines: LineInput[], more: Partial<EntryInput> = {}, by: SignedIn = owner) => saveEntry(by, randomUUID(), entry(lines, more));
-  const saved = async (...given: Parameters<typeof save>) => {
-    const result = await save(...given);
-    if (!result.ok) throw new Error(result.error);
-    return result.id;
-  };
-  /** Adds a version of "one pin uses up this much rod". */
-  const rule = async (factor = "0.2", seen = 0) => {
-    expect(await saveConversion(owner, { sourceItemId: rod, receivedItemId: pin, unitId: null, factor, reason: seen ? "measured again" : "", seen })).toBe("ok");
-    return (await lib.inCompany(owner.actor, (tx) => currentRules(tx, [rod])))[0]!.id;
-  };
-  return { ...shop, me, jobWorkerId, scrap, sent, line, asScrap, asPins, entry, save, saved, rule, id: await sent() };
-}
 /** Everything that is not zero, such as { "STORE Rod GOOD": "-4" }. */
 async function stock(me: SignedIn): Promise<Record<string, string>> {
   const { rows } = await admin.query<{ place: string; quantity: string }>(
@@ -53,17 +25,13 @@ async function stock(me: SignedIn): Promise<Record<string, string>> {
       WHERE h.company_id = $1 AND h.type IN ('STORE', 'JOB_WORKER') GROUP BY 1 HAVING sum(b.quantity) <> 0`, [me.companyId]);
   return Object.fromEntries(rows.map((row) => [row.place, row.quantity]));
 }
-/** Module 7 builds the screen for this. */
+/** All goods of the entry belong to this challan. */
 async function match(me: SignedIn, receiptId: string, challanId: string) {
-  const [entry, challan] = [(await readEntry(me, receiptId))!, (await readChallan(me, challanId))!];
-  await lib.inCompany(me.actor, async (tx) => {
-    for (const line of entry.lines.filter((one) => one.standing)) {
-      const decision = await tx.matchDecision.create({ data: { companyId: me.companyId, receiptLineId: line.id, type: "MANUAL", clientRequestId: randomUUID(), decidedBy: me.membershipId } });
-      await tx.matchAllocation.create({
-        data: { companyId: me.companyId, matchDecisionId: decision.id, receiptLineId: line.id, challanLineId: challan.lines[0]!.id, quantity: line.equivalent, createdBy: me.membershipId },
-      });
-    }
-  });
+  const entry = (await readEntry(me, receiptId))!;
+  const openId = (await readChallan(me, challanId))!.lines[0]!.id;
+  const picks = entry.lines.filter((one) => one.standing && one.matched === "0").map((line) => ({ returnId: line.id, openId, quantity: line.equivalent }));
+  const { seen } = (await readWork(me, entry.jobWorkerId))!.entries.find((one) => one.id === receiptId)!;
+  expect(await saveMatches(me, { requestId: randomUUID(), entryId: receiptId, seen, picks })).toEqual(OK);
 }
 /** Refused, or stopped by the database. */
 const fails = async (attempt: Promise<{ ok: boolean }>) => expect(await attempt.then((result) => result.ok, () => false)).toBe(false);

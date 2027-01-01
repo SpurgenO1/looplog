@@ -4,16 +4,16 @@ What went out, who has it, and what has not come back.
 
 A phone-friendly web app for small Indian manufacturers that send goods for job work. English and Tamil.
 
-**Status:** modules 0 to 6 are built:
+**Status:** modules 0 to 7 are built:
 
 - login, companies, roles, one-time invites and the activity log;
 - items, units, processes, job workers, and the rules for what comes back (480 pins use up 96 kg of rod);
 - outward challans with photos, the stock ledger, corrections with a reason, and a PDF in three copies with a QR code;
 - job workers scan the paper, log in and confirm what arrived; a different quantity becomes a dispute that staff close with a note;
 - inward entries: good, scrap, rejected, lost in the process or short, also as another item or unit; scrap comes back to the store or stays with the job worker; a wrong line is corrected with a reason;
-- the matching engine, with three methods: oldest challan first, best score first, and best for all returns together. Try it with `npm run match:try`.
+- matching returned goods to challans: the app suggests with reasons, and a person approves, chooses differently, or keeps the extra with an explanation. Three methods: oldest challan first, best score first, and best for all returns together. Every suggestion and choice is logged for research.
 
-The matching screen comes next, so returns are not matched to challans in the app yet.
+The dashboard, return dates and reminders come next.
 
 - [How to run it](docs/run.md)
 - [Phase 1 plan](docs/plan.md)

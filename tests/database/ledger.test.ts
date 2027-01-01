@@ -26,8 +26,7 @@ beforeAll(async () => {
     INSERT INTO receipt(id,company_id,job_worker_id,received_date,client_request_id,created_by) VALUES (u(200),u(1),u(51),'2026-06-01',u(200),u(61));
     INSERT INTO receipt_line(id,company_id,receipt_id,line_no,outcome,received_item_id,quantity,received_unit_id,source_item_id,conversion_method)
       SELECT u(200+n),u(1),u(200),n,'GOOD',u(41),60,u(21),u(41),'SAME_UNIT' FROM generate_series(1,2) n;
-    INSERT INTO stock_movement(id,company_id,kind,receipt_line_id,created_by) SELECT u(210+n),u(1),'RECEIPT',u(200+n),u(61) FROM generate_series(1,2) n;
-    INSERT INTO match_decision(id,company_id,receipt_line_id,type,client_request_id,decided_by) SELECT u(220+n),u(1),u(200+n),'MANUAL',u(220+n),u(61) FROM generate_series(1,2) n;`);
+    INSERT INTO stock_movement(id,company_id,kind,receipt_line_id,created_by) SELECT u(210+n),u(1),'RECEIPT',u(200+n),u(61) FROM generate_series(1,2) n;`);
 });
 afterAll(() => db.drop());
 
@@ -47,7 +46,8 @@ describe("two users saving at once", () => {
   test("each matches 60 against 100 pending: one is saved, one is refused", async () => {
     const [first, second] = await Promise.all([appSession(), appSession()]);
     const match = (n: number) =>
-      `INSERT INTO match_allocation(id,company_id,match_decision_id,receipt_line_id,challan_line_id,quantity,created_by)
+      `INSERT INTO match_decision(id,company_id,receipt_line_id,type,client_request_id,decided_by) VALUES (u(${220 + n}),u(1),u(${200 + n}),'MANUAL',u(${220 + n}),u(61));
+       INSERT INTO match_allocation(id,company_id,match_decision_id,receipt_line_id,challan_line_id,quantity,created_by)
        VALUES (u(${230 + n}),u(1),u(${220 + n}),u(${200 + n}),u(101),60,u(61))`;
 
     await first.query("BEGIN");

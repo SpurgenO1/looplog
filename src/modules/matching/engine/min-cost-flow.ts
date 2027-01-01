@@ -95,7 +95,7 @@ export const minCostFlow: Matcher = {
     return {
       parts: solve(group, pairs),
       explain: (from, to) => pairs.find((pair) => pair.from === from && pair.to === to)!,
-      whyLeft: (from, isFull) => whyLeft(group.opens, from, isFull),
+      whyLeft: (from, isFull) => whyLeft(group, from, isFull),
     };
   }),
 };

@@ -10,11 +10,15 @@ import type { SignedIn } from "@/modules/auth/session";
 import { saveDraft, type ChallanInput } from "@/modules/challan/drafts";
 import { issueChallan } from "@/modules/challan/issue";
 import { fingerprint, readChallan } from "@/modules/challan/read";
+import { saveConversion } from "@/modules/masters/conversions";
 import { listProcesses, saveProcess } from "@/modules/masters/processes";
 import { readItemPage, saveItem } from "@/modules/masters/items";
 import { saveJobWorker, type JobWorkerDetails } from "@/modules/masters/job-workers";
 import { listUnits } from "@/modules/masters/units";
-import { admin, audit, lib, newCompany } from "./login-setup";
+import { currentRules } from "@/modules/receipt/choices";
+import type { Outcome } from "@/modules/receipt/count";
+import { saveEntry, type EntryInput, type LineInput } from "@/modules/receipt/enter";
+import { admin, audit, join, lib, newCompany, worker } from "./login-setup";
 
 const storage = mkdtempSync(path.join(tmpdir(), "looplog-photos-"));
 process.env.STORAGE_DIR = storage;
@@ -67,3 +71,33 @@ export const holders = async (me: SignedIn) =>
 export const picture = (width = 20, height = 10) => sharp({ create: { width, height, channels: 3, background: "#336699" } });
 export const file = (bytes: Uint8Array, type = "image/jpeg") => new File([new Uint8Array(bytes)], "photo.jpg", { type });
 export const files = () => readdirSync(storage, { recursive: true }).filter((name) => String(name).endsWith(".jpg")).length;
+
+/** 100 KG of rod is with the job worker, who is signed in as "me". */
+export async function returns() {
+  const shop = await workshop();
+  const { me } = await join(shop.owner, worker("Turners"));
+  const jobWorkerId = me.actor.jobWorkerId!;
+  const { owner, rod, pin, units } = shop;
+  const scrap = await shop.item("Rod scrap", "KG");
+  const sent = (quantity = "100", itemId = rod) => shop.issued(shop.input("1", { jobWorkerId, lines: [{ itemId, processId: shop.plating, quantity, taxableValue: null }] }));
+  const line = (outcome: Outcome, quantity: string, more: Partial<LineInput> = {}): LineInput => ({
+    n: 0, sourceItemId: rod, outcome, back: null, quantity, weighed: "", rule: "", statedChallanNumber: null, kept: false, agreedValue: null, note: null, ...more,
+  });
+  const asScrap = { back: { itemId: scrap, unitId: units.KG! } };
+  const asPins = { back: { itemId: pin, unitId: units.PCS! } };
+  const entry = (lines: LineInput[], more: Partial<EntryInput> = {}): EntryInput => ({
+    jobWorkerId, receivedDate: day("2026-05-01"), workerDocNumber: null, notes: null, lines: lines.map((one, i) => ({ ...one, n: i + 1 })), ...more,
+  });
+  const save = (lines: LineInput[], more: Partial<EntryInput> = {}, by: SignedIn = owner) => saveEntry(by, randomUUID(), entry(lines, more));
+  const saved = async (...given: Parameters<typeof save>) => {
+    const result = await save(...given);
+    if (!result.ok) throw new Error(result.error);
+    return result.id;
+  };
+  /** Adds a version of "one pin uses up this much rod". */
+  const rule = async (factor = "0.2", seen = 0) => {
+    expect(await saveConversion(owner, { sourceItemId: rod, receivedItemId: pin, unitId: null, factor, reason: seen ? "measured again" : "", seen })).toBe("ok");
+    return (await lib.inCompany(owner.actor, (tx) => currentRules(tx, [rod])))[0]!.id;
+  };
+  return { ...shop, me, jobWorkerId, scrap, sent, line, asScrap, asPins, entry, save, saved, rule, id: await sent() };
+}

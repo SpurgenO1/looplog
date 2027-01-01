@@ -26,14 +26,15 @@ CREATE FUNCTION pg_temp.send(n int, worker int, item int, q numeric, src text DE
   INSERT INTO stock_movement(id,company_id,kind,challan_line_id,created_by) VALUES (u(n+2000),u(1),'DISPATCH',u(n+1000),u(61)) $$;
 CREATE FUNCTION pg_temp.receipt(n int, worker int) RETURNS void LANGUAGE sql AS $$
   INSERT INTO receipt(id,company_id,job_worker_id,received_date,client_request_id,created_by) VALUES (u(n),u(1),u(worker),'2026-06-01',u(n),u(61)) $$;
--- Return line n on receipt r, with movement n+2000 and decision n+3000.
+-- Return line n on receipt r, with movement n+2000.
 CREATE FUNCTION pg_temp.back(n int, r int, result text, item int, q numeric, unit int, source int, method text, weighed numeric DEFAULT NULL, conv uuid DEFAULT NULL) RETURNS void LANGUAGE sql AS $$
   INSERT INTO receipt_line(id,company_id,receipt_id,line_no,outcome,received_item_id,quantity,received_unit_id,source_item_id,conversion_method,equivalent_quantity,conversion_id)
     VALUES (u(n),u(1),u(r),n-r,result::"Outcome",u(item),q,u(unit),u(source),method::"ConversionMethod",weighed,conv);
   INSERT INTO stock_movement(id,company_id,kind,receipt_line_id,created_by)
-    VALUES (u(n+2000),u(1),(CASE WHEN result IN ('SHORT','PROCESS_LOSS') THEN 'LOSS' ELSE 'RECEIPT' END)::"MovementKind",u(n),u(61));
-  INSERT INTO match_decision(id,company_id,receipt_line_id,type,client_request_id,decided_by) VALUES (u(n+3000),u(1),u(n),'MANUAL',u(n),u(61)) $$;
+    VALUES (u(n+2000),u(1),(CASE WHEN result IN ('SHORT','PROCESS_LOSS') THEN 'LOSS' ELSE 'RECEIPT' END)::"MovementKind",u(n),u(61)) $$;
+-- The first match of a line brings its decision, line+3000.
 CREATE FUNCTION pg_temp.match(id int, line int, challan int, q numeric) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO match_decision(id,company_id,receipt_line_id,type,client_request_id,decided_by) VALUES (u(line+3000),u(1),u(line),'MANUAL',u(line),u(61)) ON CONFLICT (id) DO NOTHING;
   INSERT INTO match_allocation(id,company_id,match_decision_id,receipt_line_id,challan_line_id,quantity,created_by)
     VALUES (u(id),u(1),u(line+3000),u(line),u(challan+1000),q,u(61)) $$;
 CREATE FUNCTION pg_temp.pending(challan int) RETURNS numeric LANGUAGE sql AS $$ SELECT pending FROM challan_line_balance WHERE challan_line_id=u(challan+1000) $$;

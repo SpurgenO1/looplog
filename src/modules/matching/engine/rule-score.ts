@@ -18,6 +18,6 @@ export const ruleScore: Matcher = {
       room[to.order]! -= amount;
       left[from.order]! -= amount;
     }
-    return { parts, explain: (from, to) => pairs.find((pair) => pair.from === from && pair.to === to)!, whyLeft: (from, isFull) => whyLeft(group.opens, from, isFull) };
+    return { parts, explain: (from, to) => pairs.find((pair) => pair.from === from && pair.to === to)!, whyLeft: (from, isFull) => whyLeft(group, from, isFull) };
   }),
 };

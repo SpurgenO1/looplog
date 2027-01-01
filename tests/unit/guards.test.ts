@@ -24,6 +24,10 @@ test.each(files("(app)/{challans,receipts}/**/{new,edit}/page.tsx"))("%s is for 
   expect(read(file)).toContain("await requireMember(STAFF)");
 });
 
+test.each(files("(app)/matching/**/page.tsx"))("%s is for staff only", (file) => {
+  expect(read(file)).toContain("await requireMember(STAFF)");
+});
+
 test.each(files("(app)/settings/**/page.tsx"))("%s is for owners only", (file) => {
   expect(read(file)).toContain("await requireMember(OWNER_ONLY)");
 });
@@ -37,7 +41,7 @@ test.each(files("(app)/**/actions.ts"))("every action in %s is wrapped in member
   expect(exported.length).toBeGreaterThan(0);
   for (const line of exported) expect(line).toMatch(/^export const \w+ = memberAction\((EVERYONE|STAFF|JOB_WORKERS|OWNER_ONLY), async /);
   if (file.includes("/settings/")) expect(read(file)).not.toMatch(/memberAction\((EVERYONE|STAFF)/);
-  if (/\/(masters|challans|receipts)\//.test(file)) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
+  if (/\/(masters|challans|receipts|matching)\//.test(file)) expect(read(file)).not.toMatch(/memberAction\(EVERYONE/);
   // Confirming is the one thing that a job worker may save.
   expect(exported.filter((line) => line.includes("(JOB_WORKERS,"))).toEqual(file.includes("/challans/") ? [expect.stringContaining("const confirm = ")] : []);
 });

@@ -20,16 +20,17 @@ const second = await db.connect("DATABASE_ADMIN_URL");
 await second.query(readSql("tests/database/sql/extension1-design.sql"));
 const crates = (await readChecks(second)).slice(phase1.length);
 
-// The rules of each later module, in a database of their own.
+// The rules of each later module, in a database of their own. Module 6 is pure code, without any.
 async function checksOf(file: string) {
   const own = await createTestDatabase();
   afterAll(() => own.drop());
   const client = await own.connect("DATABASE_ADMIN_URL");
   await client.query(readSql("tests/database/sql/helpers.sql"));
-  await client.query(readSql(file));
+  // One message has one time, even with a COMMIT in it. So the next transaction starts with a new message.
+  for (const part of readSql(file).split(/^(?=COMMIT;$)/m)) await client.query(part);
   return { checks: await readChecks(client), written: readSql(file).match(/^SELECT must(_fail)?\(/gm)?.length };
 }
-const later = await Promise.all([1, 2, 3, 4, 5].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
+const later = await Promise.all([1, 2, 3, 4, 5, 7].map(async (module) => ({ module, ...(await checksOf(`tests/database/sql/module${module}.sql`)) })));
 
 function report(checks: Check[]) {
   test.each(checks)("$label", ({ ok, detail }) => {

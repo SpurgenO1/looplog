@@ -5,12 +5,13 @@ import { showPhone } from "@/lib/phone";
 import { ACTIONS, type Activity } from "@/modules/audit";
 import { EVERYONE } from "@/modules/auth/current";
 import { GOODS_CLASSES } from "@/modules/masters/items";
+import { METHODS } from "@/modules/matching/engine";
 import { OUTCOMES } from "@/modules/receipt/count";
 import type { LineWords } from "@/modules/receipt/enter";
 
 const FIELDS = [
   "code", "name", "nameTa", "unit", "goodsClass", "hsn", "decimals", "phone", "address", "stateCode", "gstin", "language", "factor", "isActive",
-  "quantity", "expectedReturnDate", "keepsScrap",
+  "quantity", "expectedReturnDate", "keepsScrap", "suggestionMethod",
 ] as const;
 
 /** Who did what, and when. The names are those of that time. */
@@ -23,6 +24,8 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
     if (field === "isActive" || field === "keepsScrap") return value ? t("activity.yes") : t("activity.no");
     if (field === "phone" && value) return showPhone(text(value));
     if (field === "goodsClass") return t(`goods.${GOODS_CLASSES.find((name) => name === value) ?? "INPUT"}`);
+    const method = field === "suggestionMethod" && METHODS.find((name) => name === value);
+    if (method) return t(`matching.methods.${method}`);
     const day = field === "expectedReturnDate" && readDay(text(value));
     if (day) return showDay(language, day);
     if (field === "language") return value === "en" ? "English" : "தமிழ்";
@@ -42,6 +45,7 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
       factor: text(detail.factor),
       number: text(detail.number),
       source: text(detail.source),
+      quantity: text(detail.quantity),
       sourceUnit: text(detail.sourceUnit),
       device: detail.device ? text(detail.device) : t("people.unknownPhone"),
     });
@@ -57,6 +61,7 @@ export function ActivityList({ rows }: { rows: Activity[] }) {
       .map((field) => `${t(`activity.field.${field}`)}: ${show(field, before[field])} → ${show(field, after[field])}`)
       .concat(Array.isArray(after.differences) ? after.differences.map(String) : [])
       .concat(Array.isArray(after.lines) ? after.lines.map(goods) : [])
+      .concat(Array.isArray(after.matches) ? after.matches.map(String) : [])
       .concat(before.line ? `${goods(before.line)} → ${goods(after.line)}` : [])
       .concat(after.reason ? `${t("activity.field.reason")}: ${text(after.reason)}` : []);
 
